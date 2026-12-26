@@ -113,6 +113,7 @@
     sideTab: 'record',
     draftBet: 0,
     activePuzzle: null,
+    puzzleFeedback: null,
     cryptoVerified: null,
     p2pRoom: '',
     p2pTransport: 'webrtc',
@@ -150,6 +151,8 @@
   let seatPeers = new Map();
   let peerDisconnectTimers = new Map();
   let toastTimer = null;
+  let resetConfirmTimer = null;
+  let resetConfirmPending = false;
   let controllerEpoch = 0;
   let guestReqSeq = 0;
   let lastNetStateSeq = -1;
@@ -196,6 +199,15 @@
     return v.toLocaleString('en-US');
   }
 
+  function formatActionLabel(action, amount) {
+    const key = 'act_' + action;
+    const base = t(key) !== key ? t(key) : action;
+    if (amount > 0 && !['fold', 'check', 'timeout_fold'].includes(action)) {
+      return base + ' ' + formatChips(amount);
+    }
+    return base;
+  }
+
   function canUseEvalForSeat(seat) {
     if (uiState.playMode === 'solo' || uiState.activePuzzle) return true;
     if (uiState.assistPolicy === 'all') return true;
@@ -216,6 +228,8 @@
     clearAiTimer();
     clearPendingGuest();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (resetConfirmTimer) { clearTimeout(resetConfirmTimer); resetConfirmTimer = null; }
+    resetConfirmPending = false;
     for (const tm of peerDisconnectTimers.values()) clearTimeout(tm);
     peerDisconnectTimers.clear();
   }
@@ -292,6 +306,7 @@
     lastNetStateSeq = -1;
     clearPendingGuest();
     uiState.activePuzzle = null;
+    uiState.puzzleFeedback = null;
     uiState.showResult = false;
     uiState.draftBet = 0;
     uiState.curtainSeat = -1;
@@ -388,8 +403,10 @@
     // Check classic puzzle feedback
     if (uiState.activePuzzle && seat === 0) {
       const pz = uiState.activePuzzle;
-      if (pz.expectedActions.includes(action)) showToast(t('pzCorrect'));
-      else showToast(t('pzTryAgain'));
+      const ok = pz.expectedActions.includes(action);
+      const lead = ok ? t('pzCorrect') : t('pzTryAgain');
+      uiState.puzzleFeedback = { ok, text: lead + ' — ' + t(pz.tipKey) };
+      showToast(lead);
     }
 
     // Track progressive board reveal counter for P2P crypto badge
@@ -767,8 +784,8 @@
     if (n === 2) return [{ x: 50, y: 12 }];
     if (n === 3) return [{ x: 22, y: 24 }, { x: 78, y: 24 }];
     if (n === 4) return [{ x: 14, y: 48 }, { x: 50, y: 10 }, { x: 86, y: 48 }];
-    if (n === 5) return [{ x: 13, y: 54 }, { x: 28, y: 12 }, { x: 72, y: 12 }, { x: 87, y: 54 }];
-    return [{ x: 12, y: 60 }, { x: 18, y: 18 }, { x: 50, y: 9 }, { x: 82, y: 18 }, { x: 88, y: 60 }];
+    if (n === 5) return [{ x: 13, y: 58 }, { x: 28, y: 12 }, { x: 72, y: 12 }, { x: 87, y: 58 }];
+    return [{ x: 11, y: 69 }, { x: 20, y: 17 }, { x: 50, y: 9 }, { x: 80, y: 17 }, { x: 89, y: 69 }];
   }
 
   // ---- Rendering ----
@@ -803,10 +820,14 @@
       }
     }
     const hostAiBadge = document.getElementById('hostAiBadge');
+    const hasAi = state.players.some(p => p.isAI);
     if (hostAiBadge) {
-      const hasAi = state.players.some(p => p.isAI);
       hostAiBadge.hidden = !(uiState.playMode === 'p2p' && hasAi);
       hostAiBadge.textContent = t('hostAiNotice');
+    }
+    const lvlSel = document.getElementById('levelSelect');
+    if (lvlSel) {
+      lvlSel.hidden = uiState.playMode === 'local' && !hasAi;
     }
 
     const viewer = activeViewerSeat();
@@ -862,7 +883,7 @@
         if (p.lastAction) {
           const act = document.createElement('div');
           act.className = 'seat-act' + (p.lastAction === 'allin' ? ' allin' : '');
-          act.textContent = p.mucked ? t('mucked') : (p.lastAction + (p.lastActionAmt > 0 && !['fold', 'check'].includes(p.lastAction) ? ' ' + formatChips(p.lastActionAmt) : ''));
+          act.textContent = p.mucked ? t('mucked') : formatActionLabel(p.lastAction, p.lastActionAmt);
           chip.appendChild(act);
         }
         node.appendChild(chip);
@@ -930,6 +951,17 @@
         pzBanner.hidden = false;
         document.getElementById('puzzleTitle').textContent = t(uiState.activePuzzle.titleKey);
         document.getElementById('puzzleDesc').textContent = t(uiState.activePuzzle.descKey);
+        const fb = document.getElementById('puzzleFeedback');
+        if (fb) {
+          if (uiState.puzzleFeedback) {
+            fb.hidden = false;
+            fb.className = 'puzzle-feedback ' + (uiState.puzzleFeedback.ok ? 'ok' : 'warn');
+            fb.textContent = uiState.puzzleFeedback.text;
+          } else {
+            fb.hidden = true;
+            fb.textContent = '';
+          }
+        }
       } else {
         pzBanner.hidden = true;
       }
@@ -982,16 +1014,20 @@
     renderEvalPanel(vs, viewer);
     renderPassCurtain();
 
-    // Toolbar button states
+    // Toolbar button states (desktop side toolbar + mobile table quick bar)
+    const undoDisabled = undoStack.length === 0 || uiState.isSpectator;
     const undoBtn = document.getElementById('undoBtn');
     const redoBtn = document.getElementById('redoBtn');
-    if (undoBtn) undoBtn.disabled = undoStack.length === 0 || uiState.isSpectator;
+    const mUndoBtn = document.getElementById('mUndoBtn');
+    if (undoBtn) undoBtn.disabled = undoDisabled;
+    if (mUndoBtn) mUndoBtn.disabled = undoDisabled;
     if (redoBtn) redoBtn.disabled = redoStack.length === 0 || uiState.isSpectator;
 
     const evalBtn = document.getElementById('evalToggleBtn');
-    if (evalBtn) {
-      evalBtn.setAttribute('aria-pressed', uiState.evalOn ? 'true' : 'false');
-    }
+    const mEvalBtn = document.getElementById('mEvalBtn');
+    const evalPressed = uiState.evalOn ? 'true' : 'false';
+    if (evalBtn) evalBtn.setAttribute('aria-pressed', evalPressed);
+    if (mEvalBtn) mEvalBtn.setAttribute('aria-pressed', evalPressed);
   }
 
   function renderBetControls(vs, viewer) {
@@ -1001,12 +1037,31 @@
     const raiseBtn = document.getElementById('raiseBetBtn');
     const slider = document.getElementById('betSlider');
     const numInput = document.getElementById('betInput');
+    const qRow = document.querySelector('.quick-bet-row');
+    const sRow = document.querySelector('.slider-row');
+    const pRow = document.getElementById('primaryActionRow');
+    const rRow = document.getElementById('reviewActionRow');
+    const rRebuy = document.getElementById('reviewRebuyBtn');
     const qBtns = [
       document.getElementById('betThirdBtn'),
       document.getElementById('betHalfBtn'),
       document.getElementById('betPotBtn'),
       document.getElementById('betAllInBtn')
     ];
+
+    const inReview = Boolean(vs.ended && !uiState.showResult);
+    if (qRow) qRow.hidden = inReview;
+    if (sRow) sRow.hidden = inReview;
+    if (pRow) pRow.hidden = inReview;
+    if (rRow) {
+      rRow.hidden = !inReview;
+      if (inReview && rRebuy) {
+        const selfSeat = viewer >= 0 ? viewer : 0;
+        const me = vs.players[selfSeat];
+        rRebuy.hidden = !(me && me.stack === 0 && !uiState.isSpectator);
+      }
+    }
+    if (inReview) return;
 
     if (!leg) {
       foldBtn.disabled = true;
@@ -1136,7 +1191,7 @@
       }
       const li = document.createElement('li');
       const pName = vs.players[h.seat]?.name || ('S' + h.seat);
-      li.textContent = `${pName}: ${h.action}${h.amount > 0 ? ' ' + formatChips(h.amount) : ''}`;
+      li.textContent = `${pName}: ${formatActionLabel(h.action, h.amount)}`;
       ol.appendChild(li);
     }
     ol.scrollTop = ol.scrollHeight;
@@ -1291,6 +1346,7 @@
     stopP2P();
     uiState.playMode = 'solo';
     uiState.activePuzzle = loaded.puzzle;
+    uiState.puzzleFeedback = null;
     uiState.rules = loaded.state.rules;
     uiState.showResult = false;
     uiState.curtainSeat = -1;
@@ -1417,23 +1473,55 @@
       }
     };
 
-    // Toolbar
-    document.getElementById('undoBtn').onclick = handleUndo;
-    document.getElementById('redoBtn').onclick = handleForward;
-    document.getElementById('evalToggleBtn').onclick = () => {
+    // Toolbar (Desktop + Mobile Quick Bar)
+    const toggleEval = () => {
       uiState.evalOn = !uiState.evalOn;
       renderAll();
     };
+    document.getElementById('undoBtn').onclick = handleUndo;
+    document.getElementById('redoBtn').onclick = handleForward;
+    document.getElementById('evalToggleBtn').onclick = toggleEval;
     document.getElementById('newHandBtn').onclick = () => startNewHand({ keepSession: true });
+    document.getElementById('mUndoBtn').onclick = handleUndo;
+    document.getElementById('mEvalBtn').onclick = toggleEval;
+    document.getElementById('mNewBtn').onclick = () => startNewHand({ keepSession: true });
+    document.getElementById('mModeBtn').onclick = () => document.getElementById('modeBtn').click();
+
     document.getElementById('resultNextBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('resultReplayBtn').onclick = () => {
       uiState.showResult = false;
       renderAll();
     };
+    document.getElementById('reviewNextBtn').onclick = () => startNewHand({ keepSession: true });
+    document.getElementById('reviewShowResultBtn').onclick = () => {
+      uiState.showResult = true;
+      renderAll();
+    };
+    document.getElementById('reviewRebuyBtn').onclick = () => document.getElementById('rebuyBtn').click();
     document.getElementById('resultShareBtn').onclick = openShareDialog;
     document.getElementById('shareBtn').onclick = openShareDialog;
-    document.getElementById('resetScoreBtn').onclick = () => {
+
+    // Two-step destructive confirmation for Reset Stats (R099)
+    const resetBtn = document.getElementById('resetScoreBtn');
+    const clearResetConfirm = () => {
+      resetConfirmPending = false;
+      if (resetConfirmTimer) { clearTimeout(resetConfirmTimer); resetConfirmTimer = null; }
+      if (resetBtn) {
+        resetBtn.classList.remove('danger-confirm');
+        resetBtn.textContent = t('resetScores');
+      }
+    };
+    resetBtn.onclick = () => {
       if (uiState.playMode === 'p2p' && !uiState.p2pIsHost) return;
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        resetBtn.classList.add('danger-confirm');
+        resetBtn.textContent = t('confirmReset');
+        showToast(t('confirmReset'));
+        resetConfirmTimer = setTimeout(clearResetConfirm, 4000);
+        return;
+      }
+      clearResetConfirm();
       if (uiState.playMode === 'solo') uiState.scoresSolo = { net: 0, hands: 0, wins: 0 };
       else uiState.scoresMulti = { net: 0, hands: 0, wins: 0 };
       if (state) {
@@ -1476,14 +1564,62 @@
       btn.onclick = () => document.getElementById(btn.dataset.close)?.close();
     });
 
-    // Help & Keyboard Shortcuts
+    // Help, Puzzle Controls & Desktop Keyboard Shortcuts
     document.getElementById('help').onclick = () => document.getElementById('helpDialog').showModal();
     document.getElementById('puzzleHintBtn').onclick = () => {
-      if (uiState.activePuzzle) showToast(t(uiState.activePuzzle.tipKey));
+      if (uiState.activePuzzle) {
+        const tip = t(uiState.activePuzzle.tipKey);
+        uiState.puzzleFeedback = { ok: false, text: tip };
+        showToast(tip);
+        renderAll();
+      }
+    };
+    document.getElementById('puzzleRetryBtn').onclick = () => {
+      if (uiState.activePuzzle) loadPuzzle(uiState.activePuzzle.id);
+    };
+    document.getElementById('puzzleNextBtn').onclick = () => {
+      if (!uiState.activePuzzle) return;
+      const idx = Core.PUZZLES.findIndex(p => p.id === uiState.activePuzzle.id);
+      const next = Core.PUZZLES[(idx + 1) % Core.PUZZLES.length];
+      if (next) loadPuzzle(next.id);
     };
     document.addEventListener('keydown', ev => {
-      if (ev.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (ev.key === '?') {
         document.getElementById('helpDialog').showModal();
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (uiState.curtainSeat >= 0) return;
+
+      const k = ev.key.toLowerCase();
+      if (k === 'f') {
+        const b = document.getElementById('foldBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === 'c') {
+        const b = document.getElementById('callCheckBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === 'r' || k === 'b') {
+        const b = document.getElementById('raiseBetBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === '1') {
+        const b = document.getElementById('betThirdBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === '2') {
+        const b = document.getElementById('betHalfBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === '3') {
+        const b = document.getElementById('betPotBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === '4') {
+        const b = document.getElementById('betAllInBtn');
+        if (b && !b.disabled && !b.closest('[hidden]')) b.click();
+      } else if (k === 'z') {
+        handleUndo();
+      } else if (ev.key === ' ' && state && state.ended) {
+        ev.preventDefault();
+        startNewHand({ keepSession: true });
       }
     });
 
@@ -1502,8 +1638,6 @@
       document.getElementById('rSdFlushFull').checked = draftRules.shortDeckFlushBeatsFull !== false;
       document.getElementById('rSdTripsStr').checked = Boolean(draftRules.shortDeckTripsBeatsStraight);
       document.getElementById('rMuckLosing').checked = draftRules.muckLosing !== false;
-      document.getElementById('feltSelect').value = uiState.felt;
-      document.getElementById('fourColorToggle').checked = uiState.fourColor;
       document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === draftRules.preset));
       renderSeatConfigBox(draftMode, draftRules.playerCount);
     };
@@ -1548,8 +1682,6 @@
       uiState.rules = Core.normalizeRules(draftRules);
       uiState.playMode = draftMode;
       uiState.assistPolicy = document.getElementById('assistPolicySelect').value;
-      uiState.felt = document.getElementById('feltSelect').value;
-      uiState.fourColor = document.getElementById('fourColorToggle').checked;
       persist();
       document.getElementById('modeDialog').close();
       if (draftMode !== 'p2p') stopP2P();
@@ -1570,6 +1702,10 @@
       if (!code.trim()) return;
       startP2P({ isHost: false, roomCode: code, role: 'spectator', transport: document.getElementById('p2pTransportSelect').value });
     };
+    document.getElementById('p2pInviteBtn').onclick = () => {
+      document.getElementById('modeDialog').close();
+      openShareDialog();
+    };
     document.getElementById('leaveToAiBtn').onclick = () => {
       if (p2p && !uiState.p2pIsHost) {
         p2p.sendTo(p2p.hostPeerId, { type: 'mp_key_handover', seat: uiState.mySeat });
@@ -1584,12 +1720,10 @@
       startNewHand({ keepSession: false });
     };
 
-    // Appearance sync inside Help Dialog
+    // Appearance sync inside Help Dialog (single source of truth)
     const syncAppear = (felt, fc) => {
       uiState.felt = felt;
       uiState.fourColor = fc;
-      document.getElementById('feltSelect').value = felt;
-      document.getElementById('fourColorToggle').checked = fc;
       document.getElementById('helpFeltSelect').value = felt;
       document.getElementById('helpFourColor').checked = fc;
       persist();

@@ -69,6 +69,14 @@
             </div>
           </div>
 
+          <!-- Mobile Table Quick Controls (<= 959px only, keeps Mode/Undo/Eval/New accessible on Table tab) -->
+          <div class="mobile-quick-bar" aria-label="Quick table controls">
+            <button id="mModeBtn" type="button" class="m-tool-btn" aria-haspopup="dialog" data-text="modeMenu">☰ Mode</button>
+            <button id="mUndoBtn" type="button" class="m-tool-btn" data-text="undo">↶ Undo</button>
+            <button id="mEvalBtn" type="button" class="m-tool-btn eval-btn" aria-pressed="false" data-text="evalBtn">◎ Eval</button>
+            <button id="mNewBtn" type="button" class="m-tool-btn" data-text="newHand">↺ New</button>
+          </div>
+
           <!-- Dynamic Poker Oval Table -->
           <div id="ovalArena" class="oval-arena">
             <div id="seatsLayer" class="seats-layer" aria-label="Players"></div>
@@ -90,8 +98,13 @@
             <div class="puzzle-text">
               <strong id="puzzleTitle"></strong>
               <span id="puzzleDesc"></span>
+              <span id="puzzleFeedback" class="puzzle-feedback" hidden></span>
             </div>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="puzzle-actions">
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+              <button id="puzzleRetryBtn" type="button" class="mini-btn" data-text="retryPuzzle">Retry</button>
+              <button id="puzzleNextBtn" type="button" class="mini-btn" data-text="nextPuzzle">Next Puzzle</button>
+            </div>
           </div>
 
           <!-- Bottom Self Zone: Hole Cards + Current Hand Badge + Action / Betting Deck -->
@@ -116,10 +129,15 @@
                   <input id="betSlider" class="bet-slider" type="range" min="20" max="2000" step="10" value="40" aria-label="Bet amount">
                   <input id="betInput" class="bet-num-input" type="number" min="20" max="2000" step="10" value="40" aria-label="Bet chips" dir="ltr">
                 </div>
-                <div class="primary-action-row">
+                <div class="primary-action-row" id="primaryActionRow">
                   <button id="foldBtn" type="button" class="act-btn fold-btn" data-text="fold">Fold</button>
                   <button id="callCheckBtn" type="button" class="act-btn check-btn" data-text="check">Check</button>
                   <button id="raiseBetBtn" type="button" class="act-btn primary raise-btn" data-text="bet">Bet</button>
+                </div>
+                <div class="review-action-row" id="reviewActionRow" hidden>
+                  <button id="reviewNextBtn" type="button" class="act-btn primary" data-text="nextHand">Next Hand</button>
+                  <button id="reviewShowResultBtn" type="button" class="act-btn" data-text="showResult">Show Result</button>
+                  <button id="reviewRebuyBtn" type="button" class="act-btn rebuy-btn" hidden data-text="rebuyBtn">Free Rebuy</button>
                 </div>
               </div>
             </div>
@@ -265,15 +283,19 @@
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
-            <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
-            <select id="p2pTransportSelect" class="ctrl-select">
-              <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
-              <option value="local" data-text="transportLocal">Same-Browser Tabs</option>
-            </select>
-          </div>
+          <details class="p2p-advanced">
+            <summary data-text="advancedSettings">Advanced</summary>
+            <div class="field-row">
+              <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
+              <select id="p2pTransportSelect" class="ctrl-select">
+                <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
+                <option value="local" data-text="transportLocal">Same-Browser Tabs</option>
+              </select>
+            </div>
+          </details>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
+            <button id="p2pInviteBtn" type="button" class="act-btn primary" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (Handover Keys to AI)</button>
             <button id="disconnectBtn" type="button" class="mini-btn" data-text="disconnect">Close Room</button>
           </div>
@@ -309,21 +331,6 @@
           <label class="switch-row"><input id="rSdFlushFull" type="checkbox" checked><span data-text="ruleSdFlushFull">Short Deck: Flush &gt; Full House</span></label>
           <label class="switch-row"><input id="rSdTripsStr" type="checkbox"><span data-text="ruleSdTripsStr">Short Deck: Trips &gt; Straight</span></label>
           <label class="switch-row"><input id="rMuckLosing" type="checkbox" checked><span data-text="ruleMuck">Auto-muck losing hands</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
       </div>
     </div>
@@ -408,6 +415,7 @@
         <p data-text="helpUndo"></p>
         <p data-text="helpEval"></p>
         <p data-text="helpCrypto"></p>
+        <p data-text="helpShortcuts"></p>
         <p data-text="helpLeisure"></p>
       </div>
 

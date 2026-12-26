@@ -10,7 +10,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - 共用四件套：`qr.js`、`poker-cards.js`、`mental-poker.js`、`p2p-net.js`（前綴 `taione-txh-`）。
 - 遊戲核心與 UI：`holdem-core.js`、`holdem-ai.js`、`app.js`、`locales.js`、`style.css`、`index.html`。
-- 基礎設施：`version.js`（`v001`）、`sw.js`、`site.js`（GoatCounter `/texas-holdem/`）、`download.js`、`versions.js`、`offline.html`。
+- 基礎設施：`version.js`（`v002`）、`sw.js`、`site.js`（GoatCounter `/texas-holdem/`）、`download.js`、`versions.js`、`offline.html`。
 - 資料保存：`localStorage` key `texas-holdem:state:v1`（`schemaVersion: 1`，`try/catch` 包裝，單／多人戰績分離）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -48,4 +48,9 @@ node tools/test-e2e-edge.mjs
     7. `app.js`：補集中式 `cleanup()` + `pagehide` 監聽、P2P 客端 `pendingGuestAction` 防狂點鎖與 `reqId`/`seq` 附帶、`txh_state` 舊 `seq` 亂序丟棄、房主 `txh_undo_req` 席次驗證、`reconnectToken` 重連歸席、`voluntary`/`mp_key_handover` 同步遞增 `controllerEpoch` 與廣播，以及 `resetScoreBtn` 阻擋 P2P 客端改寫本地籌碼。
   - 重建 `offline.html` 並全數通過：`node --test tools/verify.mjs`（16/16）、`stability-lint.mjs`（0 error, 0 warn）、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 killed）。
   - `[KNOWN_BUGS_CANDIDATE]`：金額／下注驗證若僅寫 `amt < min || amt > max` 會被 `NaN`/`Infinity` 穿透而汙染整數籌碼守恆（必加 `!Number.isFinite(amt)`）；且過濾函式欄位名須與核心真實欄位一致（如本案 `boardHidden` vs `fullBoard`），否則會靜默漏濾未來公牌。
+- **2026-12-26 依 `docs/REVIEW.md` 完成 `v002` Top 3 與關鍵體驗修繕**：
+  1. **手機牌桌控制權與 44px 熱區（R100）**：於手機牌桌頁新增 `.mobile-quick-bar`（`☰ Mode`、`↶ Undo`、`◎ Eval`、`↺ New`），將 `.m-tool-btn`、`.q-btn`、`.act-btn`、`.tab-btn`、`.icon-btn`、`.ctrl-select`、`.mini-btn` 全面拉至 `>= 44px`；微調 6 人桌兩側座位座標（`x:11%/89%, y:69%`）避開中央公牌帶；補齊復盤模式 `#reviewActionRow`（`下一手`／`看結算`／破產時`免費補碼`）消滅復盤死胡同。
+  2. **在地化、主焦點跳色與 80/20 減法**：新增 `formatActionLabel()` 與 18 語系 `act_*` 鍵值，消除座位與紀錄區英文原始行動字串（`postSB`/`postBB`/`uncalled`/`allin` 等）；深色牌桌內主按鈕 `.table-felt .act-btn.primary` 改採高對比暖琥珀金底深字；移除 `#modeDialog` 重複的 Appearance 區塊（統一於 `?`）、將測試用傳輸層收進 `<details>` 進階設定、於 `#p2pLeaveRow` 新增 `[邀請 / QR]` 直達分享鍵，並於純真人 Pass & Play 自動隱藏 `#levelSelect`。
+  3. **經典題庫閉環、桌面快捷鍵與重置防呆（R099）**：`#puzzleBanner` 新增持續顯示之作答解說 `#puzzleFeedback` 與 `[重試]`／`[下一題]` 按鈕；補齊桌面熱鍵（`F`/`C`/`R`/`B`/`1-4`/`Z`/`Space`/`?`）並寫入 `?` 說明；`#resetScoreBtn` 改為 4 秒兩段式確認防誤觸。
+  4. **重建 `offline.html` 並全數驗收通過**：`verify.mjs`（16/16）、`stability-lint.mjs`（0 error, 0 warn）、`stability-smoke.mjs`（5/5）、`test-e2e-edge.mjs`（含 44px 熱區與中文行動字串迴歸斷言，桌機／手機皆 0px 溢出、0 error）、`test-properties.mjs`（300 局 PASS）。
 - 待實機人工驗證：iPhone Safari / Android Chrome 主畫面安裝與安全區清晰度、跨 NAT 公網 WebRTC 連線。

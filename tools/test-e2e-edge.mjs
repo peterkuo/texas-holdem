@@ -202,6 +202,34 @@ try {
   const mOv0 = await mob.client.eval(`document.documentElement.scrollWidth - window.innerWidth`);
   assert.ok(mOv0 <= 0, `Mobile table overflow: ${mOv0}px`);
 
+  // Verify Top-3 mobile remediation: quick bar visible & 44px tap targets + localized action strings
+  const mChecks = await mob.client.eval(`(() => {
+    const qBar = document.querySelector('.mobile-quick-bar');
+    const qBarVis = qBar && getComputedStyle(qBar).display !== 'none';
+    const minH = id => {
+      const el = document.getElementById(id);
+      return el ? Math.round(el.getBoundingClientRect().height) : 0;
+    };
+    const logText = document.getElementById('actionLog')?.textContent || '';
+    const hasRawEng = /\\b(postSB|postBB|uncalled|allin)\\b/.test(logText);
+    return {
+      qBarVis,
+      mMode: minH('mModeBtn'),
+      mUndo: minH('mUndoBtn'),
+      mEval: minH('mEvalBtn'),
+      qBtn: minH('betHalfBtn'),
+      actBtn: minH('raiseBetBtn'),
+      tabBtn: minH('tabTable'),
+      shareBtn: minH('shareBtn'),
+      hasRawEng
+    };
+  })()`);
+  assert.equal(mChecks.qBarVis, true, 'Mobile quick bar must be visible on Table tab');
+  for (const k of ['mMode', 'mUndo', 'mEval', 'qBtn', 'actBtn', 'tabBtn', 'shareBtn']) {
+    assert.ok(mChecks[k] >= 44, `Mobile tap target ${k} must be >= 44px, got ${mChecks[k]}px`);
+  }
+  assert.equal(mChecks.hasRawEng, false, 'Action log must not leak raw English action tokens in zh-TW');
+
   await mob.client.eval(`document.getElementById('betPotBtn').click()`);
   await wait(120);
   const betBefore = await mob.client.eval(`window.HoldemApp.getState().draftBet`);
