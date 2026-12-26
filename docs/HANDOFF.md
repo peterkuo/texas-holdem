@@ -36,4 +36,16 @@ node tools/test-e2e-edge.mjs
 
 ## 已測項目與結果、實機待測項目
 - 全部 6 道品質驗收 PASS（詳見 `AUDIT_REPORT.md`）。
+- **2026-12-26 七點式靜態審查 ＋ 1,000 局無頭壓測（`tools/state-test.mjs`）PASS**：
+  - `node tools/state-test.mjs` → `PASS: [texas-holdem] 1000 games, 0 errors`（涵蓋 NL/PL/FL/SD、2–6 人、Ante/Tourney、10% 重複 `reqId` 冪等、10% 舊 `seq` 亂序丟棄、5% `controllerEpoch` 切換、每 5 步 JSON 往返序列化與資訊隔離、牌張／籌碼守恆與記憶體穩定）。
+  - 最小局部修復 7 項問題：
+    1. `holdem-core.js`：`applyAction` 補齊 `Number.isFinite(toAmt)` 防護（阻擋 `NaN`/`Infinity` 穿透範圍檢查導致籌碼變 `NaN`）。
+    2. `holdem-core.js`：`state` 新增 `seq`/`controllerEpoch`/`processedReqIds`（上限 200），`applyAction` 前置冪等／舊 `seq`／舊 `epoch` 防護（重複終局 `reqId` 亦安全冪等），`cloneState`/`startHand`/`loadPuzzleState` 同步保留。
+    3. `holdem-core.js` + `app.js`：新增 `settleTimeoutSeat` 並修復 P2P 斷線 90 秒逾時直接設 `ended=true` 未派彩導致底池蒸發的嚴重缺陷（含 `onHandEnded()` 與 `broadcastP2PState()`）。
+    4. `p2p-net.js`：`filterSpectatorMessage` 補刪實際秘密欄位 `fullBoard`/`seed`/`processedReqIds`/`undoStack`/`redoStack`（原本誤寫為不存在的 `boardHidden`）；`ws.onopen` 與 `close()` 補齊 `this.closed` 防護、`heartbeatTimer = null` 與 `seenMsgIds.clear()`。
+    5. `app.js`：`executeUndo`/`handleForward` 補遞增 `controllerEpoch` 與呼叫 `scheduleAiIfNeeded()`，防止落回 AI 回合時死鎖。
+    6. `app.js`：`scheduleAiIfNeeded` 捕捉並二次核對 `controllerEpoch`/`handNumber`/`seq`，防止過期 AI 定時器誤出牌。
+    7. `app.js`：補集中式 `cleanup()` + `pagehide` 監聽、P2P 客端 `pendingGuestAction` 防狂點鎖與 `reqId`/`seq` 附帶、`txh_state` 舊 `seq` 亂序丟棄、房主 `txh_undo_req` 席次驗證、`reconnectToken` 重連歸席、`voluntary`/`mp_key_handover` 同步遞增 `controllerEpoch` 與廣播，以及 `resetScoreBtn` 阻擋 P2P 客端改寫本地籌碼。
+  - 重建 `offline.html` 並全數通過：`node --test tools/verify.mjs`（16/16）、`stability-lint.mjs`（0 error, 0 warn）、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-mutation.mjs`（12/12 killed）。
+  - `[KNOWN_BUGS_CANDIDATE]`：金額／下注驗證若僅寫 `amt < min || amt > max` 會被 `NaN`/`Infinity` 穿透而汙染整數籌碼守恆（必加 `!Number.isFinite(amt)`）；且過濾函式欄位名須與核心真實欄位一致（如本案 `boardHidden` vs `fullBoard`），否則會靜默漏濾未來公牌。
 - 待實機人工驗證：iPhone Safari / Android Chrome 主畫面安裝與安全區清晰度、跨 NAT 公網 WebRTC 連線。

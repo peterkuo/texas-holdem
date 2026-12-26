@@ -625,7 +625,10 @@
       ended: s.ended,
       uncalledRefund: s.uncalledRefund ? Object.assign({}, s.uncalledRefund) : null,
       puzzleId: s.puzzleId || null,
-      cryptoProofOk: s.cryptoProofOk
+      cryptoProofOk: s.cryptoProofOk,
+      seq: s.seq || 0,
+      controllerEpoch: s.controllerEpoch || 0,
+      processedReqIds: Array.isArray(s.processedReqIds) ? s.processedReqIds.slice() : []
     };
   }
 
@@ -817,7 +820,10 @@
       ended: false,
       uncalledRefund: null,
       puzzleId: o.puzzleId || null,
-      cryptoProofOk: null
+      cryptoProofOk: null,
+      seq: 0,
+      controllerEpoch: 0,
+      processedReqIds: []
     };
 
     // Edge case: everyone posted all-in on blinds/antes
@@ -1103,7 +1109,38 @@
     }
   }
 
-  function applyAction(state, seat, action, targetAmount) {
+  function bumpControllerEpoch(state) {
+    const next = cloneState(state);
+    next.controllerEpoch = (state.controllerEpoch || 0) + 1;
+    next.seq = (state.seq || 0) + 1;
+    return next;
+  }
+
+  function settleTimeoutSeat(state, seat) {
+    if (!state || state.ended) return state;
+    const next = cloneState(state);
+    if (seat >= 0 && seat < next.players.length && !next.players[seat].folded) {
+      next.players[seat].folded = true;
+      next.players[seat].lastAction = 'fold';
+      next.players[seat].lastActionAmt = 0;
+      next.history.push({ street: next.street, seat, action: 'timeout_fold', amount: 0 });
+    }
+    next.seq = (state.seq || 0) + 1;
+    next.controllerEpoch = (state.controllerEpoch || 0) + 1;
+    awardPotWinners(next);
+    return next;
+  }
+
+  function applyAction(state, seat, action, targetAmount, meta) {
+    if (meta && meta.reqId != null && Array.isArray(state.processedReqIds) && state.processedReqIds.includes(meta.reqId)) {
+      return state;
+    }
+    if (meta && typeof meta.seq === 'number' && typeof state.seq === 'number' && meta.seq < state.seq) {
+      return state;
+    }
+    if (meta && typeof meta.controllerEpoch === 'number' && typeof state.controllerEpoch === 'number' && meta.controllerEpoch < state.controllerEpoch) {
+      return state;
+    }
     if (state.ended) throw new Error('Hand already ended');
     if (seat !== state.turn) throw new Error('Not seat ' + seat + ' turn (expected ' + state.turn + ')');
     const legal = legalActions(state, seat);
@@ -1144,8 +1181,8 @@
       if (act === 'allin') toAmt = legal.allInTo;
       if (!legal.canBet && !legal.canRaise) throw new Error('Bet/Raise not allowed');
       if (act === 'allin' && legal.isLimit) throw new Error('Use bet/raise in Limit Holdem');
-      if (toAmt < legal.minTo || toAmt > legal.maxTo) {
-        if (act === 'allin' && toAmt > legal.maxTo && next.rules.variant === 'pl') {
+      if (!Number.isFinite(toAmt) || toAmt < legal.minTo || toAmt > legal.maxTo) {
+        if (act === 'allin' && Number.isFinite(toAmt) && toAmt > legal.maxTo && next.rules.variant === 'pl') {
           toAmt = legal.maxTo;
         } else {
           throw new Error('Invalid raise size ' + toAmt + ' (allowed ' + legal.minTo + '..' + legal.maxTo + ')');
@@ -1194,6 +1231,13 @@
       throw new Error('Unknown action: ' + action);
     }
 
+    next.seq = (state.seq || 0) + 1;
+    if (meta && meta.reqId != null) {
+      if (!Array.isArray(next.processedReqIds)) next.processedReqIds = [];
+      next.processedReqIds.push(meta.reqId);
+      if (next.processedReqIds.length > 200) next.processedReqIds.shift();
+    }
+
     next.pots = buildPots(next.players);
 
     const alive = next.players.filter(pl => !pl.folded);
@@ -1240,6 +1284,8 @@
       winners: state.winners ? state.winners.map(w => Object.assign({}, w)) : null,
       revealedSeats: state.revealedSeats.slice(),
       uncalledRefund: state.uncalledRefund ? Object.assign({}, state.uncalledRefund) : null,
+      seq: state.seq || 0,
+      controllerEpoch: state.controllerEpoch || 0,
       viewerSeat: isSpectator ? -1 : viewerSeat,
       players: state.players.map((p, idx) => {
         const canSee = (!isSpectator && idx === viewerSeat) || revealedSet.has(idx) || p.revealed;
@@ -1631,7 +1677,10 @@
       ended: false,
       uncalledRefund: null,
       puzzleId: pz.id,
-      cryptoProofOk: null
+      cryptoProofOk: null,
+      seq: 0,
+      controllerEpoch: 0,
+      processedReqIds: []
     };
     return { state: st, puzzle: pz };
   }
@@ -1671,6 +1720,8 @@
     createSessionSeats,
     startHand,
     legalActions,
+    bumpControllerEpoch,
+    settleTimeoutSeat,
     applyAction,
     visibleState,
     serializeRecord,

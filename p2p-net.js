@@ -55,7 +55,12 @@
         return clone;
       });
       if (cleanState.deck) delete cleanState.deck;
+      if (cleanState.fullBoard) delete cleanState.fullBoard;
       if (cleanState.boardHidden) delete cleanState.boardHidden;
+      if (cleanState.seed !== undefined) delete cleanState.seed;
+      if (cleanState.processedReqIds) delete cleanState.processedReqIds;
+      if (cleanState.undoStack) delete cleanState.undoStack;
+      if (cleanState.redoStack) delete cleanState.redoStack;
       return Object.assign({}, msg, { state: cleanState });
     }
     if (msg.type === 'txh_deal') {
@@ -188,6 +193,8 @@
       }
       this.ws = ws;
       ws.onopen = () => {
+        if (this.closed) return;
+        if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
         this.heartbeatTimer = setInterval(() => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'HEARTBEAT' }));
         }, 15000);
@@ -364,12 +371,13 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }
       this.conns.clear();
       this.spectatorIds.clear();
+      this.seenMsgIds.clear();
       if (this.bc) { try { this.bc.close(); } catch { /* ignore */ } this.bc = null; }
       if (this.ws) { try { this.ws.close(); } catch { /* ignore */ } this.ws = null; }
     }
