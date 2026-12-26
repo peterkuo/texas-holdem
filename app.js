@@ -77,6 +77,11 @@
     }
     const verEl = document.getElementById('version');
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
+    const resClose = document.getElementById('resultCloseBtn');
+    if (resClose) {
+      resClose.setAttribute('aria-label', t('close'));
+      resClose.title = t('close');
+    }
     const langSel = document.getElementById('language');
     if (langSel) langSel.value = langPref;
     const lvlSel = document.getElementById('levelSelect');
@@ -206,6 +211,24 @@
       return base + ' ' + formatChips(amount);
     }
     return base;
+  }
+
+  function formatPlayerBaseName(player) {
+    if (!player) return '';
+    if (player.isAI) return player.name || ('AI ' + player.seat);
+    return t('seatLabel', { n: player.seat + 1 });
+  }
+
+  function formatSeatDisplay(player, posLabel, viewerSeat, compact) {
+    if (!player) return '';
+    const isSelf = viewerSeat >= 0 && player.seat === viewerSeat;
+    const pos = posLabel || '';
+    if (compact) {
+      if (isSelf) return pos ? t('seatPosYou', { pos }) : t('you');
+      const base = formatPlayerBaseName(player);
+      return pos ? `${pos} · ${base}` : base;
+    }
+    return isSelf ? t('seatYou', { n: player.seat + 1 }) : formatPlayerBaseName(player);
   }
 
   function canUseEvalForSeat(seat) {
@@ -870,7 +893,7 @@
         topLine.className = 'seat-top-line';
         const nm = document.createElement('span');
         nm.className = 'seat-name';
-        nm.textContent = p.name;
+        nm.textContent = formatSeatDisplay(p, posLabels[seatIdx], viewer, false);
         const pos = document.createElement('span');
         pos.className = 'pos-pill' + (posLabels[seatIdx].includes('BTN') ? ' btn-pill' : '');
         pos.textContent = posLabels[seatIdx];
@@ -936,11 +959,11 @@
         const w0 = vs.winners[0];
         turnBanner.textContent = vs.winners.length > 1
           ? t('splitPotText', { n: vs.winners.length })
-          : t('winnerText', { name: vs.players[w0.seat].name, n: formatChips(w0.won) });
+          : t('winnerText', { name: formatSeatDisplay(vs.players[w0.seat], posLabels[w0.seat], viewer, true), n: formatChips(w0.won) });
       } else if (vs.turn >= 0) {
         turnBanner.textContent = vs.turn === viewer
-          ? t('yourTurn') + ' · ' + t('street_' + vs.street)
-          : t('seatTurn', { name: vs.players[vs.turn].name }) + ' · ' + t('street_' + vs.street);
+          ? t('yourTurn') + ' · ' + t('seatPosYou', { pos: posLabels[viewer] }) + ' · ' + t('street_' + vs.street)
+          : t('seatTurn', { name: formatSeatDisplay(vs.players[vs.turn], posLabels[vs.turn], viewer, true) }) + ' · ' + t('street_' + vs.street);
       }
     }
 
@@ -974,7 +997,7 @@
     if (selfInfo && me) {
       selfInfo.innerHTML = '';
       const nameSpan = document.createElement('span');
-      nameSpan.textContent = me.name;
+      nameSpan.textContent = formatSeatDisplay(me, posLabels[selfSeat], viewer, false);
       const posSpan = document.createElement('span');
       posSpan.className = 'pos-pill' + (posLabels[selfSeat].includes('BTN') ? ' btn-pill' : '');
       posSpan.textContent = posLabels[selfSeat];
@@ -1008,9 +1031,9 @@
     }
 
     renderBetControls(vs, viewer);
-    renderResultOverlay(vs);
-    renderScoreboard(vs);
-    renderActionLog(vs);
+    renderResultOverlay(vs, posLabels, viewer);
+    renderScoreboard(vs, posLabels, viewer);
+    renderActionLog(vs, posLabels, viewer);
     renderEvalPanel(vs, viewer);
     renderPassCurtain();
 
@@ -1106,11 +1129,13 @@
     }
   }
 
-  function renderResultOverlay(vs) {
+  function renderResultOverlay(vs, posLabels, viewer) {
     const ov = document.getElementById('handResult');
     if (!ov) return;
     if (!vs.ended || !uiState.showResult) { ov.hidden = true; return; }
     ov.hidden = false;
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     document.getElementById('resultHeadline').textContent = t('handComplete');
     const sub = document.getElementById('resultSub');
     if (sub && vs.uncalledRefund) {
@@ -1135,7 +1160,7 @@
         const row = document.createElement('div');
         row.className = 'win-row';
         const left = document.createElement('span');
-        left.textContent = vs.players[w.seat].name + (w.catKey ? ' · ' + t(w.catKey) : '');
+        left.textContent = formatSeatDisplay(vs.players[w.seat], labels[w.seat], viewSeat, true) + (w.catKey ? ' · ' + t(w.catKey) : '');
         const right = document.createElement('strong');
         right.setAttribute('dir', 'ltr');
         right.textContent = '+' + formatChips(w.won);
@@ -1149,8 +1174,10 @@
     }
   }
 
-  function renderScoreboard(vs) {
+  function renderScoreboard(vs, posLabels, viewer) {
     const grid = document.getElementById('scoreboardGrid');
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     if (grid) {
       grid.replaceChildren();
       for (const p of vs.players) {
@@ -1159,7 +1186,8 @@
         cell.className = 'sb-cell';
         const nm = document.createElement('span');
         nm.className = 'sb-name';
-        nm.textContent = p.name;
+        nm.textContent = formatSeatDisplay(p, labels[p.seat], viewSeat, true);
+        nm.title = formatSeatDisplay(p, labels[p.seat], viewSeat, false) + (labels[p.seat] ? ' · ' + labels[p.seat] : '');
         const val = document.createElement('span');
         val.className = 'sb-net' + (net > 0 ? ' pos' : net < 0 ? ' neg' : '');
         val.setAttribute('dir', 'ltr');
@@ -1176,9 +1204,11 @@
     }
   }
 
-  function renderActionLog(vs) {
+  function renderActionLog(vs, posLabels, viewer) {
     const ol = document.getElementById('actionLog');
     if (!ol) return;
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     ol.replaceChildren();
     let lastStreet = '';
     for (const h of vs.history) {
@@ -1190,7 +1220,7 @@
         ol.appendChild(sh);
       }
       const li = document.createElement('li');
-      const pName = vs.players[h.seat]?.name || ('S' + h.seat);
+      const pName = formatSeatDisplay(vs.players[h.seat], labels[h.seat], viewSeat, true) || ('S' + h.seat);
       li.textContent = `${pName}: ${formatActionLabel(h.action, h.amount)}`;
       ol.appendChild(li);
     }
@@ -1205,18 +1235,33 @@
 
     const allowed = viewer >= 0 && canUseEvalForSeat(viewer);
     if (!allowed) {
-      if (tag) { tag.textContent = t('evalLocked'); tag.className = 'status-pill'; }
+      if (tag) {
+        tag.disabled = true;
+        tag.setAttribute('aria-pressed', 'false');
+        tag.textContent = t('evalLocked');
+        tag.className = 'status-pill status-toggle-btn';
+      }
       body.innerHTML = `<p class="eval-empty">${t('evalLocked')}</p>`;
       if (mobileBar) mobileBar.hidden = true;
       return;
     }
     if (!uiState.evalOn) {
-      if (tag) { tag.textContent = t('evalOff'); tag.className = 'status-pill'; }
+      if (tag) {
+        tag.disabled = false;
+        tag.setAttribute('aria-pressed', 'false');
+        tag.textContent = t('evalOff');
+        tag.className = 'status-pill status-toggle-btn';
+      }
       body.innerHTML = `<p class="eval-empty">${t('evalPrompt')}</p>`;
       if (mobileBar) mobileBar.hidden = true;
       return;
     }
-    if (tag) { tag.textContent = t('evalOn'); tag.className = 'status-pill on'; }
+    if (tag) {
+      tag.disabled = false;
+      tag.setAttribute('aria-pressed', 'true');
+      tag.textContent = t('evalOn');
+      tag.className = 'status-pill status-toggle-btn on';
+    }
 
     const ev = (!vs.ended && viewer >= 0 && uiState.curtainSeat < 0)
       ? AI.evaluateVisible(vs, viewer, uiState.aiLevel)
@@ -1475,23 +1520,27 @@
 
     // Toolbar (Desktop + Mobile Quick Bar)
     const toggleEval = () => {
+      if (!canUseEvalForSeat(activeViewerSeat())) return;
       uiState.evalOn = !uiState.evalOn;
       renderAll();
     };
     document.getElementById('undoBtn').onclick = handleUndo;
     document.getElementById('redoBtn').onclick = handleForward;
     document.getElementById('evalToggleBtn').onclick = toggleEval;
+    document.getElementById('evalStatusTag').onclick = toggleEval;
     document.getElementById('newHandBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('mUndoBtn').onclick = handleUndo;
     document.getElementById('mEvalBtn').onclick = toggleEval;
     document.getElementById('mNewBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('mModeBtn').onclick = () => document.getElementById('modeBtn').click();
 
-    document.getElementById('resultNextBtn').onclick = () => startNewHand({ keepSession: true });
-    document.getElementById('resultReplayBtn').onclick = () => {
+    const closeResultOverlay = () => {
       uiState.showResult = false;
       renderAll();
     };
+    document.getElementById('resultNextBtn').onclick = () => startNewHand({ keepSession: true });
+    document.getElementById('resultReplayBtn').onclick = closeResultOverlay;
+    document.getElementById('resultCloseBtn').onclick = closeResultOverlay;
     document.getElementById('reviewNextBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('reviewShowResultBtn').onclick = () => {
       uiState.showResult = true;
@@ -1592,6 +1641,11 @@
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (document.querySelector('dialog[open]')) return;
       if (uiState.curtainSeat >= 0) return;
+      if (ev.key === 'Escape' && uiState.showResult && state && state.ended) {
+        uiState.showResult = false;
+        renderAll();
+        return;
+      }
 
       const k = ev.key.toLowerCase();
       if (k === 'f') {

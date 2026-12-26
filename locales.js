@@ -89,6 +89,8 @@ const messages = {
     human: 'Human',
     ai: 'AI',
     seatLabel: 'Seat {n}',
+    seatYou: 'Seat {n} (You)',
+    seatPosYou: '{pos} (You)',
     yourTurn: 'Your turn',
     seatTurn: '{name}’s turn',
     handComplete: 'Hand Complete',
@@ -315,6 +317,8 @@ const messages = {
     human: '真人',
     ai: 'AI',
     seatLabel: '座位 {n}',
+    seatYou: '座位 {n}（你）',
+    seatPosYou: '{pos}（你）',
     yourTurn: '輪到你行動',
     seatTurn: '輪到 {name}',
     handComplete: '本手結束',
@@ -541,6 +545,8 @@ const messages = {
     human: '真人',
     ai: 'AI',
     seatLabel: '座位 {n}',
+    seatYou: '座位 {n}（你）',
+    seatPosYou: '{pos}（你）',
     yourTurn: '轮到你行动',
     seatTurn: '轮到 {name}',
     handComplete: '本手结束',
@@ -671,6 +677,8 @@ const messages = {
 const EXTRA_LOCALES = {
   ja: {
     name: '日本語', appTitle: 'テキサスホールデム', help: 'ヘルプ', close: '閉じる', language: '言語', auto: '自動検出',
+    you: 'あなた', seatLabel: '席 {n}', seatYou: '席 {n}（あなた）', seatPosYou: '{pos}（あなた）',
+    evalOff: 'オフ', evalOn: 'オン', evalLocked: '対戦中オフ',
     modeSolo: 'AI 対戦', modeLocal: 'パス＆プレイ', modeP2P: 'オンライン', modeSpectate: '観戦中', modePuzzle: '問題',
     casualNotice: '仮想チップのみ・無料', potLabel: 'ポット', fold: 'フォールド', check: 'チェック', call: 'コール {n}',
     bet: 'ベット {n}', raiseTo: 'レイズ {n}', allIn: 'オールイン', halfPot: '½ポット', fullPot: 'ポット',
@@ -685,6 +693,8 @@ const EXTRA_LOCALES = {
   },
   ko: {
     name: '한국어', appTitle: '텍사스 홀덤', help: '도움말', close: '닫기', language: '언어', auto: '자동 감지',
+    you: '나', seatLabel: '좌석 {n}', seatYou: '좌석 {n} (나)', seatPosYou: '{pos} (나)',
+    evalOff: '끄기', evalOn: '켜기', evalLocked: '대전 중 끄기',
     modeSolo: 'AI 대전', modeLocal: '패스 & 플레이', modeP2P: '온라인 P2P', modeSpectate: '관전 중', modePuzzle: '퍼즐',
     casualNotice: '가상 칩 전용・무료', potLabel: '팟', fold: '폴드', check: '체크', call: '콜 {n}',
     bet: '베팅 {n}', raiseTo: '레이즈 {n}', allIn: '올인', halfPot: '½팟', fullPot: '팟',
@@ -699,6 +709,8 @@ const EXTRA_LOCALES = {
   },
   es: {
     name: 'Español', appTitle: "Texas Hold'em", help: 'Ayuda', close: 'Cerrar', language: 'Idioma', auto: 'Automático',
+    you: 'Tú', seatLabel: 'Asiento {n}', seatYou: 'Asiento {n} (Tú)', seatPosYou: '{pos} (Tú)',
+    evalOff: 'Apagado', evalOn: 'Activo', evalLocked: 'Desactivado',
     modeSolo: 'Solo vs IA', modeLocal: 'Pasar y jugar', modeP2P: 'En línea P2P', modeSpectate: 'Espectador', modePuzzle: 'Retos',
     casualNotice: 'Solo fichas virtuales', potLabel: 'Bote', fold: 'Retirarse', check: 'Pasar', call: 'Igualar {n}',
     bet: 'Apostar {n}', raiseTo: 'Subir {n}', allIn: 'All-In', halfPot: '½ Bote', fullPot: 'Bote',
@@ -713,6 +725,8 @@ const EXTRA_LOCALES = {
   },
   pt: {
     name: 'Português', appTitle: "Texas Hold'em", help: 'Ajuda', close: 'Fechar', language: 'Idioma', auto: 'Automático',
+    you: 'Você', seatLabel: 'Assento {n}', seatYou: 'Assento {n} (Você)', seatPosYou: '{pos} (Você)',
+    evalOff: 'Deslig.', evalOn: 'Ligado', evalLocked: 'Desativado',
     modeSolo: 'Solo vs IA', modeLocal: 'Passar e jogar', modeP2P: 'Online P2P', modeSpectate: 'Assistindo', modePuzzle: 'Desafios',
     casualNotice: 'Apenas fichas virtuais', potLabel: 'Pote', fold: 'Correr', check: 'Mesa', call: 'Pagar {n}',
     bet: 'Apostar {n}', raiseTo: 'Aumentar {n}', allIn: 'All-In', halfPot: '½ Pote', fullPot: 'Pote',
@@ -727,6 +741,8 @@ const EXTRA_LOCALES = {
   },
   fr: {
     name: 'Français', appTitle: "Texas Hold'em", help: 'Aide', close: 'Fermer', language: 'Langue', auto: 'Automatique',
+    you: 'Vous', seatLabel: 'Siège {n}', seatYou: 'Siège {n} (Vous)', seatPosYou: '{pos} (Vous)',
+    evalOff: 'Inactif', evalOn: 'Actif', evalLocked: 'Désactivé',
     modeSolo: 'Solo vs IA', modeLocal: 'Passer et jouer', modeP2P: 'P2P en ligne', modeSpectate: 'Spectateur', modePuzzle: 'Défis',
     casualNotice: 'Jetons virtuels uniquement', potLabel: 'Pot', fold: 'Passer', check: 'Parole', call: 'Suivre {n}',
     bet: 'Miser {n}', raiseTo: 'Relancer {n}', allIn: 'Tapis', halfPot: '½ Pot', fullPot: 'Pot',
@@ -741,6 +757,8 @@ const EXTRA_LOCALES = {
   },
   de: {
     name: 'Deutsch', appTitle: "Texas Hold'em", help: 'Hilfe', close: 'Schließen', language: 'Sprache', auto: 'Automatisch',
+    you: 'Du', seatLabel: 'Platz {n}', seatYou: 'Platz {n} (Du)', seatPosYou: '{pos} (Du)',
+    evalOff: 'Aus', evalOn: 'Ein', evalLocked: 'Gesperrt',
     modeSolo: 'Solo vs KI', modeLocal: 'Pass & Play', modeP2P: 'Online P2P', modeSpectate: 'Zuschauen', modePuzzle: 'Rätsel',
     casualNotice: 'Nur Spielgeld-Chips', potLabel: 'Pot', fold: 'Passen', check: 'Schieben', call: 'Mitgehen {n}',
     bet: 'Setzen {n}', raiseTo: 'Erhöhen {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -755,6 +773,8 @@ const EXTRA_LOCALES = {
   },
   it: {
     name: 'Italiano', appTitle: "Texas Hold'em", help: 'Aiuto', close: 'Chiudi', language: 'Lingua', auto: 'Automatico',
+    you: 'Tu', seatLabel: 'Posto {n}', seatYou: 'Posto {n} (Tu)', seatPosYou: '{pos} (Tu)',
+    evalOff: 'Spento', evalOn: 'Attivo', evalLocked: 'Disattivo',
     modeSolo: 'Solo vs IA', modeLocal: 'Passa e gioca', modeP2P: 'Online P2P', modeSpectate: 'Spettatore', modePuzzle: 'Quiz',
     casualNotice: 'Solo fiches virtuali', potLabel: 'Piatto', fold: 'Fold', check: 'Check', call: 'Chiama {n}',
     bet: 'Punta {n}', raiseTo: 'Rilancia {n}', allIn: 'All-In', halfPot: '½ Piatto', fullPot: 'Piatto',
@@ -769,6 +789,8 @@ const EXTRA_LOCALES = {
   },
   ru: {
     name: 'Русский', appTitle: 'Техасский холдем', help: 'Справка', close: 'Закрыть', language: 'Язык', auto: 'Авто',
+    you: 'Вы', seatLabel: 'Место {n}', seatYou: 'Место {n} (Вы)', seatPosYou: '{pos} (Вы)',
+    evalOff: 'Выкл', evalOn: 'Вкл', evalLocked: 'Откл.',
     modeSolo: 'С ИИ', modeLocal: 'На одном устройстве', modeP2P: 'Онлайн P2P', modeSpectate: 'Зритель', modePuzzle: 'Задачи',
     casualNotice: 'Только виртуальные фишки', potLabel: 'Банк', fold: 'Фолд', check: 'Чек', call: 'Колл {n}',
     bet: 'Бет {n}', raiseTo: 'Рейз {n}', allIn: 'Олл-ин', halfPot: '½ банка', fullPot: 'Банк',
@@ -783,6 +805,8 @@ const EXTRA_LOCALES = {
   },
   tr: {
     name: 'Türkçe', appTitle: "Texas Hold'em", help: 'Yardım', close: 'Kapat', language: 'Dil', auto: 'Otomatik',
+    you: 'Sen', seatLabel: 'Koltuk {n}', seatYou: 'Koltuk {n} (Sen)', seatPosYou: '{pos} (Sen)',
+    evalOff: 'Kapalı', evalOn: 'Açık', evalLocked: 'Kapalı',
     modeSolo: 'Yapay Zekâ', modeLocal: 'Cihazı Paylaş', modeP2P: 'Çevrimiçi P2P', modeSpectate: 'İzleyici', modePuzzle: 'Bulmaca',
     casualNotice: 'Yalnızca sanal fişler', potLabel: 'Pot', fold: 'Pas', check: 'Gör', call: 'Öde {n}',
     bet: 'Bahis {n}', raiseTo: 'Artır {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -797,6 +821,8 @@ const EXTRA_LOCALES = {
   },
   ar: {
     name: 'العربية', appTitle: 'تكساس هولدم', help: 'مساعدة', close: 'إغلاق', language: 'اللغة', auto: 'تلقائي',
+    you: 'أنت', seatLabel: 'المقعد {n}', seatYou: 'المقعد {n} (أنت)', seatPosYou: '{pos} (أنت)',
+    evalOff: 'إيقاف', evalOn: 'تشغيل', evalLocked: 'مغلق',
     modeSolo: 'ضد الذكاء', modeLocal: 'تمرير الجهاز', modeP2P: 'عبر الإنترنت', modeSpectate: 'مشاهدة', modePuzzle: 'ألغاز',
     casualNotice: 'رقائق افتراضية فقط', potLabel: 'الوعاء', fold: 'انسحاب', check: 'تمرير', call: 'مجاراة {n}',
     bet: 'رهان {n}', raiseTo: 'رفع {n}', allIn: 'الكل', halfPot: '½ الوعاء', fullPot: 'الوعاء',
@@ -811,6 +837,8 @@ const EXTRA_LOCALES = {
   },
   hi: {
     name: 'हिन्दी', appTitle: 'टेक्सास होल्डम', help: 'सहायता', close: 'बंद करें', language: 'भाषा', auto: 'स्वचालित',
+    you: 'आप', seatLabel: 'सीट {n}', seatYou: 'सीट {n} (आप)', seatPosYou: '{pos} (आप)',
+    evalOff: 'बंद', evalOn: 'चालू', evalLocked: 'बंद',
     modeSolo: 'AI बनाम', modeLocal: 'पास एंड प्ले', modeP2P: 'ऑनलाइन P2P', modeSpectate: 'दर्शक', modePuzzle: 'पहेलियाँ',
     casualNotice: 'केवल वर्चुअल चिप्स', potLabel: 'पॉट', fold: 'फ़ोल्ड', check: 'चेक', call: 'कॉल {n}',
     bet: 'बेट {n}', raiseTo: 'रेज़ {n}', allIn: 'ऑल-इन', halfPot: '½ पॉट', fullPot: 'पॉट',
@@ -825,6 +853,8 @@ const EXTRA_LOCALES = {
   },
   bn: {
     name: 'বাংলা', appTitle: 'টেক্সাস হোল্ডেম', help: 'সহায়তা', close: 'বন্ধ', language: 'ভাষা', auto: 'স্বয়ংক্রিয়',
+    you: 'আপনি', seatLabel: 'আসন {n}', seatYou: 'আসন {n} (আপনি)', seatPosYou: '{pos} (আপনি)',
+    evalOff: 'বন্ধ', evalOn: 'চালু', evalLocked: 'বন্ধ',
     modeSolo: 'AI ম্যাচ', modeLocal: 'পাস ও প্লে', modeP2P: 'অনলাইন P2P', modeSpectate: 'দর্শক', modePuzzle: 'ধাঁধা',
     casualNotice: 'শুধু ভার্চুয়াল চিপ', potLabel: 'পট', fold: 'ফোল্ড', check: 'চেক', call: 'কল {n}',
     bet: 'বেট {n}', raiseTo: 'রেইজ {n}', allIn: 'অল-ইন', halfPot: '½ পট', fullPot: 'পট',
@@ -839,6 +869,8 @@ const EXTRA_LOCALES = {
   },
   id: {
     name: 'Bahasa Indonesia', appTitle: "Texas Hold'em", help: 'Bantuan', close: 'Tutup', language: 'Bahasa', auto: 'Otomatis',
+    you: 'Anda', seatLabel: 'Kursi {n}', seatYou: 'Kursi {n} (Anda)', seatPosYou: '{pos} (Anda)',
+    evalOff: 'Nonaktif', evalOn: 'Aktif', evalLocked: 'Terkunci',
     modeSolo: 'Solo vs AI', modeLocal: 'Oper Perangkat', modeP2P: 'Online P2P', modeSpectate: 'Menonton', modePuzzle: 'Teka-teki',
     casualNotice: 'Chip virtual saja', potLabel: 'Pot', fold: 'Fold', check: 'Check', call: 'Call {n}',
     bet: 'Bet {n}', raiseTo: 'Raise {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -853,6 +885,8 @@ const EXTRA_LOCALES = {
   },
   vi: {
     name: 'Tiếng Việt', appTitle: "Texas Hold'em", help: 'Trợ giúp', close: 'Đóng', language: 'Ngôn ngữ', auto: 'Tự động',
+    you: 'Bạn', seatLabel: 'Ghế {n}', seatYou: 'Ghế {n} (Bạn)', seatPosYou: '{pos} (Bạn)',
+    evalOff: 'Tắt', evalOn: 'Bật', evalLocked: 'Khóa',
     modeSolo: 'Đấu với AI', modeLocal: 'Chơi chung máy', modeP2P: 'P2P Trực tuyến', modeSpectate: 'Khán giả', modePuzzle: 'Bài tập',
     casualNotice: 'Chỉ dùng chip ảo', potLabel: 'Pot', fold: 'Bỏ bài', check: 'Xem', call: 'Theo {n}',
     bet: 'Cược {n}', raiseTo: 'Tố {n}', allIn: 'Tất tay', halfPot: '½ Pot', fullPot: 'Pot',
@@ -867,6 +901,8 @@ const EXTRA_LOCALES = {
   },
   th: {
     name: 'ไทย', appTitle: 'เท็กซัส โฮลเอ็ม', help: 'ช่วยเหลือ', close: 'ปิด', language: 'ภาษา', auto: 'อัตโนมัติ',
+    you: 'คุณ', seatLabel: 'ที่นั่ง {n}', seatYou: 'ที่นั่ง {n} (คุณ)', seatPosYou: '{pos} (คุณ)',
+    evalOff: 'ปิด', evalOn: 'เปิด', evalLocked: 'ปิดในเกม',
     modeSolo: 'เล่นกับ AI', modeLocal: 'สลับกันเล่น', modeP2P: 'ออนไลน์ P2P', modeSpectate: 'ผู้ชม', modePuzzle: 'โจทย์',
     casualNotice: 'ชิปเสมือนเท่านั้น', potLabel: 'พอต', fold: 'หมอบ', check: 'เช็ค', call: 'ตาม {n}',
     bet: 'เก {n}', raiseTo: 'เพิ่ม {n}', allIn: 'ออลอิน', halfPot: '½ พอต', fullPot: 'พอต',

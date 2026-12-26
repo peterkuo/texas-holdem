@@ -120,37 +120,124 @@ try {
   await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await wait(700);
 
-  const dInfo = await desk.client.eval(`({
-    lang: document.documentElement.lang,
-    version: document.getElementById('version')?.textContent,
-    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-    hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
-    mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
-    opponents: document.querySelectorAll('#seatsLayer .seat-node').length,
-    heroSvg: document.querySelectorAll('#heroHole svg.pcard-svg').length,
-    undoText: document.getElementById('undoBtn')?.textContent,
-    fwdText: document.getElementById('redoBtn')?.textContent,
-    moreAppsHref: document.getElementById('moreAppsLink')?.href
-  })`);
+  const dInfo = await desk.client.eval(`(() => {
+    const tableR = document.getElementById('tableFelt')?.getBoundingClientRect();
+    const topR = document.querySelector('.topbar')?.getBoundingClientRect();
+    const sideR = document.getElementById('paneSide')?.getBoundingClientRect();
+    const boardSvg = document.querySelector('#boardCards .board-slot')?.getBoundingClientRect();
+    const heroSvg = document.querySelector('#heroHole svg.pcard-svg')?.getBoundingClientRect();
+    const hitOk = id => {
+      const el = document.getElementById(id);
+      if (!el || el.hidden || el.disabled) return true;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(hit && (hit === el || el.contains(hit)));
+    };
+    return {
+      lang: document.documentElement.lang,
+      version: document.getElementById('version')?.textContent,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
+      mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
+      tableTopAligned: tableR && topR ? Math.abs(tableR.top - topR.top) <= 2 : false,
+      topbarInRightCol: tableR && topR && sideR ? (topR.left >= tableR.right - 1 && Math.abs(topR.left - sideR.left) <= 4) : false,
+      tableHeight: tableR ? Math.round(tableR.height) : 0,
+      boardCardW: boardSvg ? Math.round(boardSvg.width) : 0,
+      heroCardW: heroSvg ? Math.round(heroSvg.width) : 0,
+      opponents: document.querySelectorAll('#seatsLayer .seat-node').length,
+      heroSvg: document.querySelectorAll('#heroHole svg.pcard-svg').length,
+      selfInfo: document.getElementById('selfInfo')?.textContent || '',
+      sbText: document.getElementById('scoreboardGrid')?.textContent || '',
+      undoText: document.getElementById('undoBtn')?.textContent,
+      fwdText: document.getElementById('redoBtn')?.textContent,
+      evalPillTag: document.getElementById('evalStatusTag')?.tagName,
+      moreAppsHref: document.getElementById('moreAppsLink')?.href,
+      hitPass: ['foldBtn', 'callCheckBtn', 'raiseBetBtn', 'evalToggleBtn', 'newHandBtn', 'modeBtn', 'shareBtn', 'help'].every(hitOk)
+    };
+  })()`);
   assert.equal(dInfo.lang, 'zh-TW');
   assert.match(dInfo.version, /^v\d{3,} by TaiOne$/);
   assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
   assert.equal(dInfo.hasSide, true);
   assert.equal(dInfo.mobileTabsHidden, true);
+  assert.equal(dInfo.tableTopAligned, true, 'Desktop left table must align to top of viewport beside sidebar topbar');
+  assert.equal(dInfo.topbarInRightCol, true, 'Desktop .topbar must be tucked into right sidebar column');
+  assert.ok(dInfo.tableHeight >= 720, `Desktop table must fill full height, got ${dInfo.tableHeight}px`);
+  assert.ok(dInfo.boardCardW >= 64 && dInfo.heroCardW >= 72, `Desktop cards should scale responsively, got board=${dInfo.boardCardW}, hero=${dInfo.heroCardW}`);
   assert.equal(dInfo.opponents, 5, 'Default 6-Max table shows 5 opponents around oval');
   assert.equal(dInfo.heroSvg, 2, 'Hero receives 2 hole cards');
+  assert.match(dInfo.selfInfo, /你/, 'Self info must mark hero');
+  assert.match(dInfo.selfInfo, /(BTN|SB|BB|UTG|HJ|CO)/, 'Self info must mark table position');
+  assert.match(dInfo.sbText, /(BTN|SB|BB|UTG|HJ|CO)（你）/, 'Scoreboard must consistently show player position + (你)');
   assert.match(dInfo.undoText, /悔棋/);
   assert.match(dInfo.fwdText, /前進/);
   assert.doesNotMatch(dInfo.fwdText, /重做/);
+  assert.equal(dInfo.evalPillTag, 'BUTTON', '#evalStatusTag must be a real <button>, not a false-affordance <span>');
+  assert.equal(dInfo.hitPass, true, 'All visible desktop buttons must pass elementFromPoint hit-test');
   assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
 
-  // Load puzzle p1-pot-odds-flush, toggle ◎ Eval, verify metrics render
+  // Load puzzle p1-pot-odds-flush, switch to Eval tab, and click #evalStatusTag directly to toggle ON/OFF/ON
   await desk.client.eval(`window.HoldemApp.loadPuzzle('p1-pot-odds-flush')`);
   await wait(200);
-  await desk.client.eval(`document.getElementById('sideTabEval').click(); document.getElementById('evalToggleBtn').click()`);
+  await desk.client.eval(`document.getElementById('sideTabEval').click()`);
+  await wait(120);
+  const pillOff = await desk.client.eval(`({
+    txt: document.getElementById('evalStatusTag').textContent,
+    pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed'),
+    hit: (() => {
+      const el = document.getElementById('evalStatusTag');
+      const r = el.getBoundingClientRect();
+      const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return h === el;
+    })()
+  })`);
+  assert.equal(pillOff.txt, '關閉');
+  assert.equal(pillOff.pressed, 'false');
+  assert.equal(pillOff.hit, true, '#evalStatusTag must pass hit-test');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
   await wait(250);
-  const evalTxt = await desk.client.eval(`document.getElementById('evalBody').textContent`);
-  assert.match(evalTxt, /%/, 'Eval panel must show Equity % / Pot Odds %');
+  const pillOn = await desk.client.eval(`({
+    txt: document.getElementById('evalStatusTag').textContent,
+    pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed'),
+    evalOn: window.HoldemApp.getState().evalOn,
+    body: document.getElementById('evalBody').textContent
+  })`);
+  assert.equal(pillOn.txt, '開啟');
+  assert.equal(pillOn.pressed, 'true');
+  assert.equal(pillOn.evalOn, true);
+  assert.match(pillOn.body, /%/, 'Eval panel must show Equity % / Pot Odds %');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.HoldemApp.getState().evalOn`), false, 'Clicking #evalStatusTag again must toggle OFF');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.HoldemApp.getState().evalOn`), true);
+
+  // Result overlay × close button check (Fold ends Heads-Up puzzle immediately)
+  await desk.client.eval(`document.getElementById('foldBtn').click()`);
+  await wait(200);
+  const resOverlay = await desk.client.eval(`(() => {
+    const ov = document.getElementById('handResult');
+    const closeBtn = document.getElementById('resultCloseBtn');
+    const r = closeBtn?.getBoundingClientRect();
+    const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    return {
+      visible: ov && !ov.hidden,
+      closeHit: Boolean(closeBtn && hit === closeBtn),
+      winnersTxt: document.getElementById('resultWinners')?.textContent || '',
+      logTxt: document.getElementById('actionLog')?.textContent || ''
+    };
+  })()`);
+  assert.equal(resOverlay.visible, true, 'Hand result overlay must appear after Heads-Up fold');
+  assert.equal(resOverlay.closeHit, true, '#resultCloseBtn must pass hit-test');
+  assert.match(resOverlay.winnersTxt, /(BTN\/SB|BTN|SB|BB)/, 'Result winners must show table position');
+  assert.match(resOverlay.logTxt, /(BTN\/SB|BTN|SB|BB)（你）/, 'Action log must show hero position + (你)');
+  await desk.client.eval(`document.getElementById('resultCloseBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`document.getElementById('handResult').hidden && !document.getElementById('reviewActionRow').hidden`), true, 'Clicking × must dismiss result overlay and reveal review actions');
+  await desk.client.eval(`window.HoldemApp.loadPuzzle('p1-pot-odds-flush')`);
+  await wait(150);
 
   // Share dialog QR <svg> check
   await desk.client.eval(`document.getElementById('shareBtn').click()`);
@@ -238,9 +325,24 @@ try {
     await wait(120);
     const ov = await mob.client.eval(`document.documentElement.scrollWidth - window.innerWidth`);
     assert.ok(ov <= 0, `Mobile ${tabId} overflow: ${ov}px`);
+    if (tabId === 'tabEval') {
+      const mPillH = await mob.client.eval(`Math.round(document.getElementById('evalStatusTag').getBoundingClientRect().height)`);
+      assert.ok(mPillH >= 44, `Mobile #evalStatusTag must be >= 44px, got ${mPillH}px`);
+    }
   }
   const betAfter = await mob.client.eval(`window.HoldemApp.getState().draftBet`);
   assert.equal(betAfter, betBefore, 'Switching mobile 3 tabs must preserve draft bet!');
+
+  // Extreme locale overflow check (de & ar RTL) on desktop 1280x800 and mobile 390x844
+  for (const [loc, w, h, isMob] of [['de', 1280, 800, false], ['ar', 1280, 800, false], ['de', 390, 844, true], ['ar', 390, 844, true]]) {
+    const lt = await openTab(url + '?lang=' + loc);
+    watchErrors(lt.client, `${loc}-${w}x${h}`);
+    await lt.client.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: isMob });
+    await wait(350);
+    const lOv = await lt.client.eval(`document.documentElement.scrollWidth - window.innerWidth`);
+    assert.ok(lOv <= 0, `Locale ${loc} (${w}x${h}) overflow: ${lOv}px`);
+    lt.client.close();
+  }
 
   // ---- 3. Dual-window same-browser P2P (Host + Guest Mental Poker SRA!) ----
   const host = await openTab(url + '?lang=en');
@@ -267,8 +369,11 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#heroHole svg.pcard-svg').length`), 2);
 
   assert.equal(errors.length, 0, 'Browser errors:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mOv0}px, 3-tabs-keep-bet=OK, curtain=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, undo/fwd/io=OK, p2p-dual-tab=OK, offline-file=OK, errors=0`);
+  console.log(`PASS e2e-edge: desktop(1280x800, topbar-right, tableH=${dInfo.tableHeight}, board=${dInfo.boardCardW}px, hero=${dInfo.heroCardW}px)=0px, mobile(390x844)=${mOv0}px, de/ar-rtl=0px, eval-toggle-btn=OK, result-x=OK, seat-pos-labels=OK, 3-tabs-keep-bet=OK, curtain=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, undo/fwd/io=OK, p2p-dual-tab=OK, offline-file=OK, errors=0`);
   desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); off.client.close();
+} catch (err) {
+  console.error('FAIL e2e-edge:', err?.stack || err);
+  process.exitCode = 1;
 } finally {
   try { proc.kill('SIGKILL'); } catch { /* ignore */ }
   server.close();

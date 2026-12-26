@@ -258,6 +258,7 @@ html[data-felt="linen"] .host-ai-badge { color: #7a4b00; }
   min-width: 88px;
   max-width: 140px;
   z-index: 3;
+  pointer-events: none;
 }
 .seat-chip {
   display: flex;
@@ -391,6 +392,7 @@ html[data-felt="linen"] .pot-pill.main-pot strong { color: #7a4b00; }
   align-items: center;
   justify-content: center;
   background: rgba(0,0,0,0.12);
+  pointer-events: none;
 }
 .board-slot.filled {
   border: none;
@@ -401,6 +403,7 @@ html[data-felt="linen"] .pot-pill.main-pot strong { color: #7a4b00; }
   height: 76px;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.32));
 }
+.pcard-svg { display: block; pointer-events: none; }
 .turn-banner {
   font-size: 0.78rem;
   font-weight: 600;
@@ -705,13 +708,14 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 3px 7px;
+  padding: 3px 6px;
   border-radius: 7px;
   background: var(--surface-2);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
+  min-width: 0;
 }
-.sb-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-net { font-weight: 700; white-space: nowrap; }
 .sb-net.pos { color: #1f6b43; }
 .sb-net.neg { color: #a12c22; }
@@ -754,14 +758,24 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
 .log-street { font-weight: 800; color: var(--accent); list-style: none; margin-left: -18px; margin-top: 5px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
 
 .status-pill {
-  font-size: 0.70rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 2px 10px;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--muted);
+  border: 1px solid var(--line);
 }
-.status-pill.on { background: #e1f2e7; color: #1f6b43; }
+.status-toggle-btn {
+  appearance: none;
+  min-height: 28px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.status-toggle-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); }
+.status-toggle-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.status-pill.on { background: #e1f2e7; color: #1f6b43; border-color: #9ed4b3; }
 .eval-body {
   overflow-y: auto;
   flex: 1;
@@ -811,6 +825,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
   backdrop-filter: blur(2px);
 }
 .result-card {
+  position: relative;
   width: min(460px, 100%);
   max-height: 92%;
   overflow-y: auto;
@@ -824,7 +839,19 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
   gap: 8px;
   text-align: center;
 }
-.result-title { margin: 0; font-size: 1.12rem; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+  z-index: 2;
+}
+html[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
+.result-title { margin: 0; font-size: 1.12rem; padding: 0 36px; }
 .result-sub { margin: 0; color: var(--muted); font-size: 0.84rem; }
 .result-crypto { font-size: 0.76rem; padding: 3px 8px; border-radius: 999px; background: #e1f2e7; color: #1f6b43; align-self: center; font-weight: 700; }
 .result-crypto.fail { background: #fbe6e4; color: #9c2218; }
@@ -985,6 +1012,66 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
   text-align: center;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .lang-select { flex: 1 1 auto; min-width: 0; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .side-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.82fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+    gap: 4px;
+  }
+  .undo-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .tool-btn {
+    min-width: 0;
+    padding: 0 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .oval-arena { margin: 18px 20px 10px; }
+  .seat-node { min-width: 104px; max-width: 158px; }
+  .seat-cards .pcard-svg { width: clamp(32px, 3vw, 44px); height: auto; aspect-ratio: 70 / 100; }
+  .center-hub { max-width: 72%; gap: 10px; }
+  .board-cards { gap: clamp(6px, 0.9vw, 12px); min-height: 0; }
+  .board-slot, .board-slot .pcard-svg { width: clamp(64px, 6.2vw, 96px); height: auto; aspect-ratio: 70 / 100; }
+  .hero-hole { min-width: 0; min-height: 0; gap: 8px; }
+  .hero-hole .pcard-svg { width: clamp(72px, 6.8vw, 102px); height: auto; aspect-ratio: 70 / 100; }
+}
+
 /* Mobile Responsive Full-Viewport + 3 Bottom Tabs (<= 959px) */
 @media (max-width: 959px) {
   .topbar { padding: 3px 6px; gap: 4px; }
@@ -1074,6 +1161,9 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
   .primary-action-row { gap: 4px; }
   .act-btn { min-height: var(--tap-min); font-size: 0.78rem; padding: 0 5px; }
   .mini-btn { min-height: var(--tap-min); padding: 0 10px; font-size: 0.76rem; }
+  .status-toggle-btn { min-height: var(--tap-min); padding: 0 14px; font-size: 0.78rem; }
+  .result-close-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); min-height: var(--tap-min); }
+  .result-title { padding: 0 44px; }
 
   .mobile-tabs {
     display: grid;
@@ -1219,6 +1309,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
           <!-- End-of-Hand Showdown Overlay -->
           <div id="handResult" class="hand-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close" title="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Hand Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -1279,7 +1370,7 @@ html[data-felt="linen"] .table-felt .act-btn.primary {
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill status-toggle-btn" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect equity %, pot odds %, best 5-card hand, draw outs, and recommended action calibrated to opponent level.</p>
@@ -1631,6 +1722,8 @@ const messages = {
     human: 'Human',
     ai: 'AI',
     seatLabel: 'Seat {n}',
+    seatYou: 'Seat {n} (You)',
+    seatPosYou: '{pos} (You)',
     yourTurn: 'Your turn',
     seatTurn: '{name}’s turn',
     handComplete: 'Hand Complete',
@@ -1857,6 +1950,8 @@ const messages = {
     human: '真人',
     ai: 'AI',
     seatLabel: '座位 {n}',
+    seatYou: '座位 {n}（你）',
+    seatPosYou: '{pos}（你）',
     yourTurn: '輪到你行動',
     seatTurn: '輪到 {name}',
     handComplete: '本手結束',
@@ -2083,6 +2178,8 @@ const messages = {
     human: '真人',
     ai: 'AI',
     seatLabel: '座位 {n}',
+    seatYou: '座位 {n}（你）',
+    seatPosYou: '{pos}（你）',
     yourTurn: '轮到你行动',
     seatTurn: '轮到 {name}',
     handComplete: '本手结束',
@@ -2213,6 +2310,8 @@ const messages = {
 const EXTRA_LOCALES = {
   ja: {
     name: '日本語', appTitle: 'テキサスホールデム', help: 'ヘルプ', close: '閉じる', language: '言語', auto: '自動検出',
+    you: 'あなた', seatLabel: '席 {n}', seatYou: '席 {n}（あなた）', seatPosYou: '{pos}（あなた）',
+    evalOff: 'オフ', evalOn: 'オン', evalLocked: '対戦中オフ',
     modeSolo: 'AI 対戦', modeLocal: 'パス＆プレイ', modeP2P: 'オンライン', modeSpectate: '観戦中', modePuzzle: '問題',
     casualNotice: '仮想チップのみ・無料', potLabel: 'ポット', fold: 'フォールド', check: 'チェック', call: 'コール {n}',
     bet: 'ベット {n}', raiseTo: 'レイズ {n}', allIn: 'オールイン', halfPot: '½ポット', fullPot: 'ポット',
@@ -2227,6 +2326,8 @@ const EXTRA_LOCALES = {
   },
   ko: {
     name: '한국어', appTitle: '텍사스 홀덤', help: '도움말', close: '닫기', language: '언어', auto: '자동 감지',
+    you: '나', seatLabel: '좌석 {n}', seatYou: '좌석 {n} (나)', seatPosYou: '{pos} (나)',
+    evalOff: '끄기', evalOn: '켜기', evalLocked: '대전 중 끄기',
     modeSolo: 'AI 대전', modeLocal: '패스 & 플레이', modeP2P: '온라인 P2P', modeSpectate: '관전 중', modePuzzle: '퍼즐',
     casualNotice: '가상 칩 전용・무료', potLabel: '팟', fold: '폴드', check: '체크', call: '콜 {n}',
     bet: '베팅 {n}', raiseTo: '레이즈 {n}', allIn: '올인', halfPot: '½팟', fullPot: '팟',
@@ -2241,6 +2342,8 @@ const EXTRA_LOCALES = {
   },
   es: {
     name: 'Español', appTitle: "Texas Hold'em", help: 'Ayuda', close: 'Cerrar', language: 'Idioma', auto: 'Automático',
+    you: 'Tú', seatLabel: 'Asiento {n}', seatYou: 'Asiento {n} (Tú)', seatPosYou: '{pos} (Tú)',
+    evalOff: 'Apagado', evalOn: 'Activo', evalLocked: 'Desactivado',
     modeSolo: 'Solo vs IA', modeLocal: 'Pasar y jugar', modeP2P: 'En línea P2P', modeSpectate: 'Espectador', modePuzzle: 'Retos',
     casualNotice: 'Solo fichas virtuales', potLabel: 'Bote', fold: 'Retirarse', check: 'Pasar', call: 'Igualar {n}',
     bet: 'Apostar {n}', raiseTo: 'Subir {n}', allIn: 'All-In', halfPot: '½ Bote', fullPot: 'Bote',
@@ -2255,6 +2358,8 @@ const EXTRA_LOCALES = {
   },
   pt: {
     name: 'Português', appTitle: "Texas Hold'em", help: 'Ajuda', close: 'Fechar', language: 'Idioma', auto: 'Automático',
+    you: 'Você', seatLabel: 'Assento {n}', seatYou: 'Assento {n} (Você)', seatPosYou: '{pos} (Você)',
+    evalOff: 'Deslig.', evalOn: 'Ligado', evalLocked: 'Desativado',
     modeSolo: 'Solo vs IA', modeLocal: 'Passar e jogar', modeP2P: 'Online P2P', modeSpectate: 'Assistindo', modePuzzle: 'Desafios',
     casualNotice: 'Apenas fichas virtuais', potLabel: 'Pote', fold: 'Correr', check: 'Mesa', call: 'Pagar {n}',
     bet: 'Apostar {n}', raiseTo: 'Aumentar {n}', allIn: 'All-In', halfPot: '½ Pote', fullPot: 'Pote',
@@ -2269,6 +2374,8 @@ const EXTRA_LOCALES = {
   },
   fr: {
     name: 'Français', appTitle: "Texas Hold'em", help: 'Aide', close: 'Fermer', language: 'Langue', auto: 'Automatique',
+    you: 'Vous', seatLabel: 'Siège {n}', seatYou: 'Siège {n} (Vous)', seatPosYou: '{pos} (Vous)',
+    evalOff: 'Inactif', evalOn: 'Actif', evalLocked: 'Désactivé',
     modeSolo: 'Solo vs IA', modeLocal: 'Passer et jouer', modeP2P: 'P2P en ligne', modeSpectate: 'Spectateur', modePuzzle: 'Défis',
     casualNotice: 'Jetons virtuels uniquement', potLabel: 'Pot', fold: 'Passer', check: 'Parole', call: 'Suivre {n}',
     bet: 'Miser {n}', raiseTo: 'Relancer {n}', allIn: 'Tapis', halfPot: '½ Pot', fullPot: 'Pot',
@@ -2283,6 +2390,8 @@ const EXTRA_LOCALES = {
   },
   de: {
     name: 'Deutsch', appTitle: "Texas Hold'em", help: 'Hilfe', close: 'Schließen', language: 'Sprache', auto: 'Automatisch',
+    you: 'Du', seatLabel: 'Platz {n}', seatYou: 'Platz {n} (Du)', seatPosYou: '{pos} (Du)',
+    evalOff: 'Aus', evalOn: 'Ein', evalLocked: 'Gesperrt',
     modeSolo: 'Solo vs KI', modeLocal: 'Pass & Play', modeP2P: 'Online P2P', modeSpectate: 'Zuschauen', modePuzzle: 'Rätsel',
     casualNotice: 'Nur Spielgeld-Chips', potLabel: 'Pot', fold: 'Passen', check: 'Schieben', call: 'Mitgehen {n}',
     bet: 'Setzen {n}', raiseTo: 'Erhöhen {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -2297,6 +2406,8 @@ const EXTRA_LOCALES = {
   },
   it: {
     name: 'Italiano', appTitle: "Texas Hold'em", help: 'Aiuto', close: 'Chiudi', language: 'Lingua', auto: 'Automatico',
+    you: 'Tu', seatLabel: 'Posto {n}', seatYou: 'Posto {n} (Tu)', seatPosYou: '{pos} (Tu)',
+    evalOff: 'Spento', evalOn: 'Attivo', evalLocked: 'Disattivo',
     modeSolo: 'Solo vs IA', modeLocal: 'Passa e gioca', modeP2P: 'Online P2P', modeSpectate: 'Spettatore', modePuzzle: 'Quiz',
     casualNotice: 'Solo fiches virtuali', potLabel: 'Piatto', fold: 'Fold', check: 'Check', call: 'Chiama {n}',
     bet: 'Punta {n}', raiseTo: 'Rilancia {n}', allIn: 'All-In', halfPot: '½ Piatto', fullPot: 'Piatto',
@@ -2311,6 +2422,8 @@ const EXTRA_LOCALES = {
   },
   ru: {
     name: 'Русский', appTitle: 'Техасский холдем', help: 'Справка', close: 'Закрыть', language: 'Язык', auto: 'Авто',
+    you: 'Вы', seatLabel: 'Место {n}', seatYou: 'Место {n} (Вы)', seatPosYou: '{pos} (Вы)',
+    evalOff: 'Выкл', evalOn: 'Вкл', evalLocked: 'Откл.',
     modeSolo: 'С ИИ', modeLocal: 'На одном устройстве', modeP2P: 'Онлайн P2P', modeSpectate: 'Зритель', modePuzzle: 'Задачи',
     casualNotice: 'Только виртуальные фишки', potLabel: 'Банк', fold: 'Фолд', check: 'Чек', call: 'Колл {n}',
     bet: 'Бет {n}', raiseTo: 'Рейз {n}', allIn: 'Олл-ин', halfPot: '½ банка', fullPot: 'Банк',
@@ -2325,6 +2438,8 @@ const EXTRA_LOCALES = {
   },
   tr: {
     name: 'Türkçe', appTitle: "Texas Hold'em", help: 'Yardım', close: 'Kapat', language: 'Dil', auto: 'Otomatik',
+    you: 'Sen', seatLabel: 'Koltuk {n}', seatYou: 'Koltuk {n} (Sen)', seatPosYou: '{pos} (Sen)',
+    evalOff: 'Kapalı', evalOn: 'Açık', evalLocked: 'Kapalı',
     modeSolo: 'Yapay Zekâ', modeLocal: 'Cihazı Paylaş', modeP2P: 'Çevrimiçi P2P', modeSpectate: 'İzleyici', modePuzzle: 'Bulmaca',
     casualNotice: 'Yalnızca sanal fişler', potLabel: 'Pot', fold: 'Pas', check: 'Gör', call: 'Öde {n}',
     bet: 'Bahis {n}', raiseTo: 'Artır {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -2339,6 +2454,8 @@ const EXTRA_LOCALES = {
   },
   ar: {
     name: 'العربية', appTitle: 'تكساس هولدم', help: 'مساعدة', close: 'إغلاق', language: 'اللغة', auto: 'تلقائي',
+    you: 'أنت', seatLabel: 'المقعد {n}', seatYou: 'المقعد {n} (أنت)', seatPosYou: '{pos} (أنت)',
+    evalOff: 'إيقاف', evalOn: 'تشغيل', evalLocked: 'مغلق',
     modeSolo: 'ضد الذكاء', modeLocal: 'تمرير الجهاز', modeP2P: 'عبر الإنترنت', modeSpectate: 'مشاهدة', modePuzzle: 'ألغاز',
     casualNotice: 'رقائق افتراضية فقط', potLabel: 'الوعاء', fold: 'انسحاب', check: 'تمرير', call: 'مجاراة {n}',
     bet: 'رهان {n}', raiseTo: 'رفع {n}', allIn: 'الكل', halfPot: '½ الوعاء', fullPot: 'الوعاء',
@@ -2353,6 +2470,8 @@ const EXTRA_LOCALES = {
   },
   hi: {
     name: 'हिन्दी', appTitle: 'टेक्सास होल्डम', help: 'सहायता', close: 'बंद करें', language: 'भाषा', auto: 'स्वचालित',
+    you: 'आप', seatLabel: 'सीट {n}', seatYou: 'सीट {n} (आप)', seatPosYou: '{pos} (आप)',
+    evalOff: 'बंद', evalOn: 'चालू', evalLocked: 'बंद',
     modeSolo: 'AI बनाम', modeLocal: 'पास एंड प्ले', modeP2P: 'ऑनलाइन P2P', modeSpectate: 'दर्शक', modePuzzle: 'पहेलियाँ',
     casualNotice: 'केवल वर्चुअल चिप्स', potLabel: 'पॉट', fold: 'फ़ोल्ड', check: 'चेक', call: 'कॉल {n}',
     bet: 'बेट {n}', raiseTo: 'रेज़ {n}', allIn: 'ऑल-इन', halfPot: '½ पॉट', fullPot: 'पॉट',
@@ -2367,6 +2486,8 @@ const EXTRA_LOCALES = {
   },
   bn: {
     name: 'বাংলা', appTitle: 'টেক্সাস হোল্ডেম', help: 'সহায়তা', close: 'বন্ধ', language: 'ভাষা', auto: 'স্বয়ংক্রিয়',
+    you: 'আপনি', seatLabel: 'আসন {n}', seatYou: 'আসন {n} (আপনি)', seatPosYou: '{pos} (আপনি)',
+    evalOff: 'বন্ধ', evalOn: 'চালু', evalLocked: 'বন্ধ',
     modeSolo: 'AI ম্যাচ', modeLocal: 'পাস ও প্লে', modeP2P: 'অনলাইন P2P', modeSpectate: 'দর্শক', modePuzzle: 'ধাঁধা',
     casualNotice: 'শুধু ভার্চুয়াল চিপ', potLabel: 'পট', fold: 'ফোল্ড', check: 'চেক', call: 'কল {n}',
     bet: 'বেট {n}', raiseTo: 'রেইজ {n}', allIn: 'অল-ইন', halfPot: '½ পট', fullPot: 'পট',
@@ -2381,6 +2502,8 @@ const EXTRA_LOCALES = {
   },
   id: {
     name: 'Bahasa Indonesia', appTitle: "Texas Hold'em", help: 'Bantuan', close: 'Tutup', language: 'Bahasa', auto: 'Otomatis',
+    you: 'Anda', seatLabel: 'Kursi {n}', seatYou: 'Kursi {n} (Anda)', seatPosYou: '{pos} (Anda)',
+    evalOff: 'Nonaktif', evalOn: 'Aktif', evalLocked: 'Terkunci',
     modeSolo: 'Solo vs AI', modeLocal: 'Oper Perangkat', modeP2P: 'Online P2P', modeSpectate: 'Menonton', modePuzzle: 'Teka-teki',
     casualNotice: 'Chip virtual saja', potLabel: 'Pot', fold: 'Fold', check: 'Check', call: 'Call {n}',
     bet: 'Bet {n}', raiseTo: 'Raise {n}', allIn: 'All-In', halfPot: '½ Pot', fullPot: 'Pot',
@@ -2395,6 +2518,8 @@ const EXTRA_LOCALES = {
   },
   vi: {
     name: 'Tiếng Việt', appTitle: "Texas Hold'em", help: 'Trợ giúp', close: 'Đóng', language: 'Ngôn ngữ', auto: 'Tự động',
+    you: 'Bạn', seatLabel: 'Ghế {n}', seatYou: 'Ghế {n} (Bạn)', seatPosYou: '{pos} (Bạn)',
+    evalOff: 'Tắt', evalOn: 'Bật', evalLocked: 'Khóa',
     modeSolo: 'Đấu với AI', modeLocal: 'Chơi chung máy', modeP2P: 'P2P Trực tuyến', modeSpectate: 'Khán giả', modePuzzle: 'Bài tập',
     casualNotice: 'Chỉ dùng chip ảo', potLabel: 'Pot', fold: 'Bỏ bài', check: 'Xem', call: 'Theo {n}',
     bet: 'Cược {n}', raiseTo: 'Tố {n}', allIn: 'Tất tay', halfPot: '½ Pot', fullPot: 'Pot',
@@ -2409,6 +2534,8 @@ const EXTRA_LOCALES = {
   },
   th: {
     name: 'ไทย', appTitle: 'เท็กซัส โฮลเอ็ม', help: 'ช่วยเหลือ', close: 'ปิด', language: 'ภาษา', auto: 'อัตโนมัติ',
+    you: 'คุณ', seatLabel: 'ที่นั่ง {n}', seatYou: 'ที่นั่ง {n} (คุณ)', seatPosYou: '{pos} (คุณ)',
+    evalOff: 'ปิด', evalOn: 'เปิด', evalLocked: 'ปิดในเกม',
     modeSolo: 'เล่นกับ AI', modeLocal: 'สลับกันเล่น', modeP2P: 'ออนไลน์ P2P', modeSpectate: 'ผู้ชม', modePuzzle: 'โจทย์',
     casualNotice: 'ชิปเสมือนเท่านั้น', potLabel: 'พอต', fold: 'หมอบ', check: 'เช็ค', call: 'ตาม {n}',
     bet: 'เก {n}', raiseTo: 'เพิ่ม {n}', allIn: 'ออลอิน', halfPot: '½ พอต', fullPot: 'พอต',
@@ -5915,6 +6042,11 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     const verEl = document.getElementById('version');
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
+    const resClose = document.getElementById('resultCloseBtn');
+    if (resClose) {
+      resClose.setAttribute('aria-label', t('close'));
+      resClose.title = t('close');
+    }
     const langSel = document.getElementById('language');
     if (langSel) langSel.value = langPref;
     const lvlSel = document.getElementById('levelSelect');
@@ -6044,6 +6176,24 @@ if (typeof module !== 'undefined' && module.exports) {
       return base + ' ' + formatChips(amount);
     }
     return base;
+  }
+
+  function formatPlayerBaseName(player) {
+    if (!player) return '';
+    if (player.isAI) return player.name || ('AI ' + player.seat);
+    return t('seatLabel', { n: player.seat + 1 });
+  }
+
+  function formatSeatDisplay(player, posLabel, viewerSeat, compact) {
+    if (!player) return '';
+    const isSelf = viewerSeat >= 0 && player.seat === viewerSeat;
+    const pos = posLabel || '';
+    if (compact) {
+      if (isSelf) return pos ? t('seatPosYou', { pos }) : t('you');
+      const base = formatPlayerBaseName(player);
+      return pos ? `${pos} · ${base}` : base;
+    }
+    return isSelf ? t('seatYou', { n: player.seat + 1 }) : formatPlayerBaseName(player);
   }
 
   function canUseEvalForSeat(seat) {
@@ -6708,7 +6858,7 @@ if (typeof module !== 'undefined' && module.exports) {
         topLine.className = 'seat-top-line';
         const nm = document.createElement('span');
         nm.className = 'seat-name';
-        nm.textContent = p.name;
+        nm.textContent = formatSeatDisplay(p, posLabels[seatIdx], viewer, false);
         const pos = document.createElement('span');
         pos.className = 'pos-pill' + (posLabels[seatIdx].includes('BTN') ? ' btn-pill' : '');
         pos.textContent = posLabels[seatIdx];
@@ -6774,11 +6924,11 @@ if (typeof module !== 'undefined' && module.exports) {
         const w0 = vs.winners[0];
         turnBanner.textContent = vs.winners.length > 1
           ? t('splitPotText', { n: vs.winners.length })
-          : t('winnerText', { name: vs.players[w0.seat].name, n: formatChips(w0.won) });
+          : t('winnerText', { name: formatSeatDisplay(vs.players[w0.seat], posLabels[w0.seat], viewer, true), n: formatChips(w0.won) });
       } else if (vs.turn >= 0) {
         turnBanner.textContent = vs.turn === viewer
-          ? t('yourTurn') + ' · ' + t('street_' + vs.street)
-          : t('seatTurn', { name: vs.players[vs.turn].name }) + ' · ' + t('street_' + vs.street);
+          ? t('yourTurn') + ' · ' + t('seatPosYou', { pos: posLabels[viewer] }) + ' · ' + t('street_' + vs.street)
+          : t('seatTurn', { name: formatSeatDisplay(vs.players[vs.turn], posLabels[vs.turn], viewer, true) }) + ' · ' + t('street_' + vs.street);
       }
     }
 
@@ -6812,7 +6962,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (selfInfo && me) {
       selfInfo.innerHTML = '';
       const nameSpan = document.createElement('span');
-      nameSpan.textContent = me.name;
+      nameSpan.textContent = formatSeatDisplay(me, posLabels[selfSeat], viewer, false);
       const posSpan = document.createElement('span');
       posSpan.className = 'pos-pill' + (posLabels[selfSeat].includes('BTN') ? ' btn-pill' : '');
       posSpan.textContent = posLabels[selfSeat];
@@ -6846,9 +6996,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     renderBetControls(vs, viewer);
-    renderResultOverlay(vs);
-    renderScoreboard(vs);
-    renderActionLog(vs);
+    renderResultOverlay(vs, posLabels, viewer);
+    renderScoreboard(vs, posLabels, viewer);
+    renderActionLog(vs, posLabels, viewer);
     renderEvalPanel(vs, viewer);
     renderPassCurtain();
 
@@ -6944,11 +7094,13 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  function renderResultOverlay(vs) {
+  function renderResultOverlay(vs, posLabels, viewer) {
     const ov = document.getElementById('handResult');
     if (!ov) return;
     if (!vs.ended || !uiState.showResult) { ov.hidden = true; return; }
     ov.hidden = false;
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     document.getElementById('resultHeadline').textContent = t('handComplete');
     const sub = document.getElementById('resultSub');
     if (sub && vs.uncalledRefund) {
@@ -6973,7 +7125,7 @@ if (typeof module !== 'undefined' && module.exports) {
         const row = document.createElement('div');
         row.className = 'win-row';
         const left = document.createElement('span');
-        left.textContent = vs.players[w.seat].name + (w.catKey ? ' · ' + t(w.catKey) : '');
+        left.textContent = formatSeatDisplay(vs.players[w.seat], labels[w.seat], viewSeat, true) + (w.catKey ? ' · ' + t(w.catKey) : '');
         const right = document.createElement('strong');
         right.setAttribute('dir', 'ltr');
         right.textContent = '+' + formatChips(w.won);
@@ -6987,8 +7139,10 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  function renderScoreboard(vs) {
+  function renderScoreboard(vs, posLabels, viewer) {
     const grid = document.getElementById('scoreboardGrid');
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     if (grid) {
       grid.replaceChildren();
       for (const p of vs.players) {
@@ -6997,7 +7151,8 @@ if (typeof module !== 'undefined' && module.exports) {
         cell.className = 'sb-cell';
         const nm = document.createElement('span');
         nm.className = 'sb-name';
-        nm.textContent = p.name;
+        nm.textContent = formatSeatDisplay(p, labels[p.seat], viewSeat, true);
+        nm.title = formatSeatDisplay(p, labels[p.seat], viewSeat, false) + (labels[p.seat] ? ' · ' + labels[p.seat] : '');
         const val = document.createElement('span');
         val.className = 'sb-net' + (net > 0 ? ' pos' : net < 0 ? ' neg' : '');
         val.setAttribute('dir', 'ltr');
@@ -7014,9 +7169,11 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  function renderActionLog(vs) {
+  function renderActionLog(vs, posLabels, viewer) {
     const ol = document.getElementById('actionLog');
     if (!ol) return;
+    const labels = posLabels || Core.seatPositions(vs.players.length, vs.dealer);
+    const viewSeat = typeof viewer === 'number' ? viewer : activeViewerSeat();
     ol.replaceChildren();
     let lastStreet = '';
     for (const h of vs.history) {
@@ -7028,7 +7185,7 @@ if (typeof module !== 'undefined' && module.exports) {
         ol.appendChild(sh);
       }
       const li = document.createElement('li');
-      const pName = vs.players[h.seat]?.name || ('S' + h.seat);
+      const pName = formatSeatDisplay(vs.players[h.seat], labels[h.seat], viewSeat, true) || ('S' + h.seat);
       li.textContent = `${pName}: ${formatActionLabel(h.action, h.amount)}`;
       ol.appendChild(li);
     }
@@ -7043,18 +7200,33 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const allowed = viewer >= 0 && canUseEvalForSeat(viewer);
     if (!allowed) {
-      if (tag) { tag.textContent = t('evalLocked'); tag.className = 'status-pill'; }
+      if (tag) {
+        tag.disabled = true;
+        tag.setAttribute('aria-pressed', 'false');
+        tag.textContent = t('evalLocked');
+        tag.className = 'status-pill status-toggle-btn';
+      }
       body.innerHTML = `<p class="eval-empty">${t('evalLocked')}</p>`;
       if (mobileBar) mobileBar.hidden = true;
       return;
     }
     if (!uiState.evalOn) {
-      if (tag) { tag.textContent = t('evalOff'); tag.className = 'status-pill'; }
+      if (tag) {
+        tag.disabled = false;
+        tag.setAttribute('aria-pressed', 'false');
+        tag.textContent = t('evalOff');
+        tag.className = 'status-pill status-toggle-btn';
+      }
       body.innerHTML = `<p class="eval-empty">${t('evalPrompt')}</p>`;
       if (mobileBar) mobileBar.hidden = true;
       return;
     }
-    if (tag) { tag.textContent = t('evalOn'); tag.className = 'status-pill on'; }
+    if (tag) {
+      tag.disabled = false;
+      tag.setAttribute('aria-pressed', 'true');
+      tag.textContent = t('evalOn');
+      tag.className = 'status-pill status-toggle-btn on';
+    }
 
     const ev = (!vs.ended && viewer >= 0 && uiState.curtainSeat < 0)
       ? AI.evaluateVisible(vs, viewer, uiState.aiLevel)
@@ -7313,23 +7485,27 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // Toolbar (Desktop + Mobile Quick Bar)
     const toggleEval = () => {
+      if (!canUseEvalForSeat(activeViewerSeat())) return;
       uiState.evalOn = !uiState.evalOn;
       renderAll();
     };
     document.getElementById('undoBtn').onclick = handleUndo;
     document.getElementById('redoBtn').onclick = handleForward;
     document.getElementById('evalToggleBtn').onclick = toggleEval;
+    document.getElementById('evalStatusTag').onclick = toggleEval;
     document.getElementById('newHandBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('mUndoBtn').onclick = handleUndo;
     document.getElementById('mEvalBtn').onclick = toggleEval;
     document.getElementById('mNewBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('mModeBtn').onclick = () => document.getElementById('modeBtn').click();
 
-    document.getElementById('resultNextBtn').onclick = () => startNewHand({ keepSession: true });
-    document.getElementById('resultReplayBtn').onclick = () => {
+    const closeResultOverlay = () => {
       uiState.showResult = false;
       renderAll();
     };
+    document.getElementById('resultNextBtn').onclick = () => startNewHand({ keepSession: true });
+    document.getElementById('resultReplayBtn').onclick = closeResultOverlay;
+    document.getElementById('resultCloseBtn').onclick = closeResultOverlay;
     document.getElementById('reviewNextBtn').onclick = () => startNewHand({ keepSession: true });
     document.getElementById('reviewShowResultBtn').onclick = () => {
       uiState.showResult = true;
@@ -7430,6 +7606,11 @@ if (typeof module !== 'undefined' && module.exports) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (document.querySelector('dialog[open]')) return;
       if (uiState.curtainSeat >= 0) return;
+      if (ev.key === 'Escape' && uiState.showResult && state && state.ended) {
+        uiState.showResult = false;
+        renderAll();
+        return;
+      }
 
       const k = ev.key.toLowerCase();
       if (k === 'f') {
